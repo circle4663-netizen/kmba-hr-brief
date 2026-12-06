@@ -116,7 +116,53 @@ main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px}
 .empty{margin:0;padding:40px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--line);border-radius:16px}
 footer{border-top:1px solid #ECE6E7;background:#fff;color:var(--muted);font-size:13px}
 footer .wrap{padding:24px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
-@media (max-width:640px){.hero-left h1{font-size:30px}.hero-left,.hero-right{padding:28px 22px}.card{flex-direction:column}.nav{gap:4px 18px}aside{max-width:none}}
+.pager{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin-top:8px}
+.pager button{min-width:40px;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px;cursor:pointer}
+.pager button[aria-current=page]{background:var(--crimson);border-color:var(--crimson);color:#fff;font-weight:700}
+.pager button:disabled{opacity:.35;cursor:default}
+.pager span{font-size:13px;color:var(--muted);padding:0 6px}
+.ftoggle{display:none}
+@media (max-width:760px){
+ .wrap{padding:0 16px}
+ .top-row{padding:12px 0 8px}
+ .logo-text{font-size:17px}
+ .search{flex:1 1 100%;height:44px}
+ .search input{font-size:16px}
+ .nav{flex-wrap:nowrap;overflow-x:auto;gap:0 22px;scrollbar-width:none;margin:0 -16px;padding:0 16px}
+ .nav::-webkit-scrollbar{display:none}
+ .nav button{flex:0 0 auto;white-space:nowrap;height:44px}
+ .hero{padding:16px 0 24px}
+ .hero-bar{height:6px}
+ .hero-left{padding:24px 20px;gap:12px}
+ .hero-left h1{font-size:26px}
+ .stamp{font-size:12px}
+ .kw{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:4px -20px 0;padding:0 20px}
+ .kw::-webkit-scrollbar{display:none}
+ .kw b,.kw button{flex:0 0 auto;white-space:nowrap}
+ .hero-right{padding:20px 20px 18px;gap:14px}
+ .cover{height:120px;padding:16px 18px}
+ .cover-key{font-size:24px}
+ .cover-top span:last-child{font-size:32px}
+ .slide{gap:12px}
+ .slide h2{font-size:19px}
+ .slide p{font-size:14px}
+ .body{padding:16px 16px 48px;gap:16px}
+ aside{max-width:none;flex-basis:100%;gap:12px}
+ .ftoggle{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:0 16px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:15px;font-weight:700;cursor:pointer;text-align:left}
+ .ftoggle small{font-size:13px;font-weight:500;color:var(--crimson);flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ aside .box{display:none}
+ aside.open .box{display:flex}
+ main{flex-basis:100%}
+ .list-head h2{font-size:17px}
+ .card{padding:18px;gap:12px}
+ .num{display:none}
+ .card h3{font-size:17px}
+ .pts{font-size:14px}
+ .card-foot{flex-direction:column;align-items:stretch}
+ .src{justify-content:center;height:44px}
+ .day{height:42px}
+ .cat{min-height:46px}
+}
 @media (prefers-reduced-motion:reduce){.slide{transition:none}}
 </style>
 </head>
@@ -153,7 +199,8 @@ footer .wrap{padding:24px;display:flex;flex-wrap:wrap;justify-content:space-betw
 </section>
 
 <div class="wrap body">
-<aside>
+<aside id="aside">
+<button type="button" class="ftoggle" data-act="ftoggle" aria-expanded="false" aria-controls="aside"><span>기간 · 카테고리 · 주제</span><small id="fsum"></small><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16181D" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
 <section class="box">
 <div class="cal-head"><h2>기간</h2>
 <div class="mnav"><button type="button" data-act="pm" aria-label="이전 달"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16181D" stroke-width="2.4" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><b id="month"></b><button type="button" data-act="nm" aria-label="다음 달"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16181D" stroke-width="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
@@ -170,6 +217,7 @@ footer .wrap{padding:24px;display:flex;flex-wrap:wrap;justify-content:space-betw
 <main>
 <div class="list-head"><h2 id="heading"></h2><div><span id="count"></span><button class="reset" type="button" data-act="reset" id="resetBtn">필터 해제</button></div></div>
 <div id="list" style="display:flex;flex-direction:column;gap:16px"></div>
+<nav class="pager" id="pager" aria-label="페이지"></nav>
 </main>
 </div>
 
@@ -197,7 +245,7 @@ footer .wrap{padding:24px;display:flex;flex-wrap:wrap;justify-content:space-betw
   var KEYS = ITEMS.map(function (i) { return i.date; }).filter(function (k, i, a) { return a.indexOf(k) === i; }).sort();
   var LATEST = KEYS[KEYS.length - 1];
   var now = new Date(), TODAY = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
-  var S = { dates: LATEST ? [LATEST] : [], cat: null, topic: null, q: '', idx: 0, vy: 0, vm: 0 };
+  var PER = 10, S = { dates: LATEST ? [LATEST] : [], cat: null, topic: null, q: '', idx: 0, vy: 0, vm: 0, page: 1 };
   if (LATEST) { S.vy = +LATEST.slice(0, 4); S.vm = +LATEST.slice(5, 7); } else { S.vy = now.getFullYear(); S.vm = now.getMonth() + 1; }
   var timer = null;
   function $(id) { return document.getElementById(id); }
@@ -291,16 +339,30 @@ footer .wrap{padding:24px;display:flex;flex-wrap:wrap;justify-content:space-betw
     $('selCount').textContent = sc.length + '건';
     var filt = [S.cat, S.topic ? '#' + S.topic : null, S.q.trim() ? '“' + S.q.trim() + '”' : null].filter(Boolean);
     $('heading').textContent = selLabel() + (filt.length ? ' · ' + filt.join(' · ') : '');
-    $('count').textContent = list.length + '건';
+    var pages = Math.max(1, Math.ceil(list.length / PER));
+    if (S.page > pages) S.page = pages;
+    var start = (S.page - 1) * PER, shown = list.slice(start, start + PER);
+    $('count').textContent = list.length > PER ? (start + 1) + '–' + (start + shown.length) + ' / ' + list.length + '건' : list.length + '건';
+    $('fsum').textContent = selLabel() + (filt.length ? ' · ' + filt.join(' · ') : '');
     $('resetBtn').style.display = filt.length ? '' : 'none';
-    $('list').innerHTML = list.length ? list.map(function (it, i) {
+    $('list').innerHTML = list.length ? shown.map(function (it, i) {
       var c = C[it.cat];
-      return '<article class="card"><span class="num" style="background:' + c[1] + ';color:' + c[0] + '">' + pad(i + 1) + '</span><div class="card-body">' +
+      return '<article class="card"><span class="num" style="background:' + c[1] + ';color:' + c[0] + '">' + pad(start + i + 1) + '</span><div class="card-body">' +
         '<div class="meta"><span class="pill" style="background:' + c[1] + ';color:' + c[0] + '">' + esc(it.cat) + '</span><span>' + B.dinfo(it.date).long + ' · ' + esc(it.src) + '</span></div>' +
         '<h3>' + nice(it.title) + '</h3><div class="pts">' + it.points.map(function (p) { return '<div><i style="background:' + c[0] + '"></i><span>' + nice(p) + '</span></div>'; }).join('') + '</div>' +
         '<div class="card-foot"><div class="tags">' + it.topics.map(function (t) { return '<button type="button" data-topic="' + esc(t) + '"># ' + esc(t) + '</button>'; }).join('') + '</div>' +
         (it.url ? '<a class="src" href="' + esc(it.url) + '" target="_blank" rel="noopener">기사 원문 →</a>' : '') + '</div></div></article>';
     }).join('') : '<p class="empty">' + (S.dates.length ? '조건에 맞는 기사가 없어요.' : '달력에서 날짜를 골라 주세요.') + '</p>';
+    var ph = '';
+    if (pages > 1) {
+      ph += '<button type="button" data-page="' + (S.page - 1) + '" aria-label="이전 페이지"' + (S.page === 1 ? ' disabled' : '') + '>‹</button>';
+      var from = Math.max(1, Math.min(S.page - 2, pages - 4)), to = Math.min(pages, from + 4);
+      if (from > 1) ph += '<button type="button" data-page="1">1</button>' + (from > 2 ? '<span>…</span>' : '');
+      for (var p = from; p <= to; p++) ph += '<button type="button" data-page="' + p + '"' + (p === S.page ? ' aria-current="page"' : '') + '>' + p + '</button>';
+      if (to < pages) ph += (to < pages - 1 ? '<span>…</span>' : '') + '<button type="button" data-page="' + pages + '">' + pages + '</button>';
+      ph += '<button type="button" data-page="' + (S.page + 1) + '" aria-label="다음 페이지"' + (S.page === pages ? ' disabled' : '') + '>›</button>';
+    }
+    $('pager').innerHTML = ph;
     renderCal();
   }
 
@@ -310,18 +372,20 @@ footer .wrap{padding:24px;display:flex;flex-wrap:wrap;justify-content:space-betw
     if (t.hasAttribute('data-date')) {
       var k = t.getAttribute('data-date'), i = S.dates.indexOf(k);
       if (i >= 0) S.dates.splice(i, 1); else S.dates.push(k);
-      S.topic = null; S.idx = 0; renderHero(); startTimer(); render(); return;
+      S.topic = null; S.idx = 0; S.page = 1; renderHero(); startTimer(); render(); return;
     }
-    if (t.hasAttribute('data-cat')) { var c = t.getAttribute('data-cat'); S.cat = c === '전체' || S.cat === c ? null : c; render(); return; }
-    if (t.hasAttribute('data-topic')) { var tp = t.getAttribute('data-topic'); S.topic = S.topic === tp ? null : tp; render(); document.querySelector('main').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (t.hasAttribute('data-cat')) { var c = t.getAttribute('data-cat'); S.cat = c === '전체' || S.cat === c ? null : c; S.page = 1; render(); return; }
+    if (t.hasAttribute('data-topic')) { var tp = t.getAttribute('data-topic'); S.topic = S.topic === tp ? null : tp; S.page = 1; render(); document.querySelector('main').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (t.hasAttribute('data-go')) { moveSlide(+t.getAttribute('data-go')); startTimer(); return; }
     if (act === 'prev' || act === 'next') { moveSlide(S.idx + (act === 'next' ? 1 : -1)); startTimer(); return; }
     if (act === 'pm' || act === 'nm') { var v = ym(S.vy, S.vm) + (act === 'nm' ? 1 : -1) - 1; S.vy = Math.floor(v / 12); S.vm = v % 12 + 1; renderCal(); return; }
-    if (act === 'all') { S.dates = KEYS.slice(); S.idx = 0; renderHero(); startTimer(); render(); return; }
-    if (act === 'none') { S.dates = []; render(); return; }
-    if (act === 'reset') { S.cat = null; S.topic = null; S.q = ''; $('q').value = ''; render(); }
+    if (t.hasAttribute('data-page')) { S.page = +t.getAttribute('data-page'); render(); document.querySelector('.list-head').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (act === 'ftoggle') { var open = $('aside').classList.toggle('open'); t.setAttribute('aria-expanded', open); return; }
+    if (act === 'all') { S.dates = KEYS.slice(); S.idx = 0; S.page = 1; renderHero(); startTimer(); render(); return; }
+    if (act === 'none') { S.dates = []; S.page = 1; render(); return; }
+    if (act === 'reset') { S.cat = null; S.topic = null; S.q = ''; S.page = 1; $('q').value = ''; render(); }
   });
-  $('q').addEventListener('input', function (e) { S.q = e.target.value; render(); });
+  $('q').addEventListener('input', function (e) { S.q = e.target.value; S.page = 1; render(); });
   $('dows').innerHTML = B.DOW.map(function (w, i) { return '<span class="dow' + (i === 0 ? ' sun' : '') + '">' + w + '</span>'; }).join('');
   $('updated').textContent = DATA.updated ? '마지막 업데이트 ' + DATA.updated : '';
   var hero = document.querySelector('.hero-right');

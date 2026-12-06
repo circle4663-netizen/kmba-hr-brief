@@ -7,33 +7,45 @@
 <title>관리자 · KMBA PEOPLE HR Issue Brief</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
-:root{--crimson:#8B0029;--ink:#16181D;--muted:#5B6270;--line:#E3E6EC;--bg:#F4F5F8;--ok:#0F7B6C;--warn:#A15C07}
+:root{--crimson:#8B0029;--ink:#16181D;--muted:#5B6270;--line:#E3E6EC;--bg:#F4F5F8;--ok:#0F7B6C;--warn:#A15C07;--bad:#B91C1C}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',sans-serif;word-break:keep-all;overflow-wrap:break-word}
 button,input,select,textarea{font-family:inherit;font-size:14px;color:inherit}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--crimson);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--crimson);outline-offset:2px}
 header{background:#fff;border-bottom:1px solid var(--line)}
 .wrap{max-width:1100px;margin:0 auto;padding:0 24px}
 .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:16px 0}
 .top h1{margin:0;font-size:18px;font-weight:900;color:var(--crimson)}
 .top h1 span{color:var(--ink);font-weight:500}
 .badge{font-size:12px;font-weight:700;background:#FDE8EC;color:var(--crimson);padding:3px 8px;border-radius:6px;margin-left:8px}
+.top-links{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
 .top a{font-size:14px;font-weight:700;color:var(--crimson)}
-section{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;margin:20px 0;display:flex;flex-direction:column;gap:14px}
+.conn{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}
+.conn.on{background:#E3F4F1;color:var(--ok)}
+.conn.off{background:#FBF0DC;color:var(--warn)}
+section,details.sec{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;margin:20px 0;display:flex;flex-direction:column;gap:14px}
+details.sec{display:block}
+details.sec>*+*{margin-top:14px}
+summary{cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
 h2{margin:0;font-size:17px;font-weight:900;display:flex;align-items:center;gap:10px}
-h2 .n{width:26px;height:26px;border-radius:50%;background:var(--crimson);color:#fff;font-size:13px;display:inline-flex;align-items:center;justify-content:center}
+h2 .n{width:26px;height:26px;border-radius:50%;background:var(--crimson);color:#fff;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 26px}
 .desc{margin:0;font-size:14px;color:var(--muted);line-height:1.6}
+.desc code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:13px}
 textarea{width:100%;min-height:220px;padding:14px;border:1px solid var(--line);border-radius:12px;line-height:1.6;resize:vertical}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.row label{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
-input[type=number],input[type=date],input[type=text],select{height:38px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
-.btn{height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:700;cursor:pointer}
+.field{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);flex:1 1 200px}
+.field input{width:100%}
+input[type=number],input[type=date],input[type=text],input[type=password],select{height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.btn{min-height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:700;cursor:pointer}
 .btn.primary{background:var(--crimson);border-color:var(--crimson);color:#fff}
 .btn.ghost{border-color:transparent;color:var(--muted)}
 .btn:disabled{opacity:.4;cursor:default}
 .msg{font-size:13px;padding:10px 12px;border-radius:8px;line-height:1.6}
 .msg.ok{background:#E3F4F1;color:var(--ok)}
 .msg.warn{background:#FBF0DC;color:var(--warn)}
+.msg.bad{background:#FDEAEA;color:var(--bad)}
+.msg a{color:inherit;font-weight:700}
 .item{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
 .item.dup{opacity:.55}
 .item-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
@@ -42,57 +54,84 @@ input[type=number],input[type=date],input[type=text],select{height:38px;padding:
 .item-meta{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
 .tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;background:#FBF0DC;color:var(--warn)}
-input.topics{flex:1 1 260px}
 .stats{display:flex;flex-wrap:wrap;gap:8px}
-.stat{background:var(--bg);border-radius:10px;padding:10px 14px;font-size:13px}
-.stat b{display:block;font-size:20px}
+.stat{background:var(--bg);border-radius:10px;padding:10px 14px;font-size:13px;flex:1 1 140px}
+.stat b{display:block;font-size:18px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #EEF0F3;vertical-align:top}
 th{color:var(--muted);font-weight:700;white-space:nowrap}
-td select{height:32px;font-size:13px}
-td input{height:32px;font-size:13px;width:100%}
+td select{height:34px;font-size:13px}
+td input{height:34px;font-size:13px;width:100%}
 .scroll{overflow-x:auto}
-.del{border:0;background:transparent;color:#C2410C;cursor:pointer;font-weight:700;min-height:32px}
+.del{border:0;background:transparent;color:var(--bad);cursor:pointer;font-weight:700;min-height:34px}
+ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48}
+@media (max-width:640px){.wrap{padding:0 14px}section,details.sec{padding:16px}.btn{flex:1 1 auto}}
 </style>
 </head>
 <body>
 <header><div class="wrap top">
 <h1>KMBA PEOPLE <span>HR Issue Brief</span><span class="badge">관리자</span></h1>
-<a href="./?preview=1" target="_blank" rel="noopener">작업본으로 사이트 미리보기 ↗</a>
+<div class="top-links"><span class="conn off" id="connBadge">자동 반영 꺼짐</span><a href="./" target="_blank" rel="noopener">사이트 보기 ↗</a></div>
 </div></header>
 <div class="wrap">
 
+<details class="sec" id="setupSec">
+<summary><h2><span class="n">0</span>자동 반영 설정 <span style="font-size:13px;font-weight:500;color:var(--muted)" id="setupHint">(처음 한 번만)</span></h2></summary>
+<p class="desc">관리자 페이지가 GitHub 저장소의 <code>data.js</code>를 직접 고칠 수 있게 하는 설정이에요. 한 번 넣어 두면 이 브라우저에 저장되고, 이후로는 추가·수정·삭제가 바로 사이트에 반영돼요(약 1분).</p>
+<ol class="guide">
+<li>GitHub 오른쪽 위 프로필 → <b>Settings</b> → 왼쪽 맨 아래 <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b></li>
+<li>Token name: <code>kmba-admin</code>, Expiration: 원하는 기간(예: 1년)</li>
+<li>Repository access: <b>Only select repositories</b> → <code>kmba-hr-brief</code>만 선택</li>
+<li>Permissions → Repository permissions → <b>Contents</b>를 <b>Read and write</b>로</li>
+<li><b>Generate token</b> → 나온 토큰(github_pat_…)을 복사해 아래 칸에 붙여 넣기. 토큰은 다른 곳(채팅 등)에 공유하지 마세요.</li>
+</ol>
+<div class="row">
+<label class="field">GitHub 계정<input type="text" id="ghOwner" autocomplete="off"></label>
+<label class="field">저장소<input type="text" id="ghRepo" autocomplete="off"></label>
+<label class="field" style="flex:0 1 120px">브랜치<input type="text" id="ghBranch" autocomplete="off"></label>
+</div>
+<div class="row"><label class="field" style="flex:1 1 100%">토큰<input type="password" id="ghToken" autocomplete="off" placeholder="github_pat_…"></label></div>
+<div class="row">
+<button class="btn primary" type="button" id="ghSave">저장하고 연결 확인</button>
+<button class="btn ghost" type="button" id="ghForget">이 브라우저에서 토큰 지우기</button>
+</div>
+<div id="ghMsg"></div>
+</details>
+
 <section>
 <h2><span class="n">1</span>브리프 원문 붙여 넣기</h2>
-<p class="desc">카카오톡 등으로 받은 브리프를 그대로 붙여 넣으세요. 여러 날짜를 한 번에 넣어도 돼요. ‘📌 12/04 … Issue Brief’ 줄에서 날짜를, ‘■’ 줄에서 제목을, ‘º’ 줄에서 요약을, ‘*(매체) (링크)’ 줄에서 출처를 읽어요.</p>
+<p class="desc">받은 브리프를 그대로 붙여 넣으세요. 여러 날짜를 한 번에 넣어도 돼요.</p>
 <textarea id="raw" placeholder="📌 12/05 KMBA PEOPLE HR Issue Brief&#10;&#10;■ 기사 제목&#10;º 요약 1&#10;º 요약 2&#10;&#10;*(매체명) (https://...) [기사]"></textarea>
 <div class="row">
-<label>기준 연도 <input type="number" id="year" min="2020" max="2100" style="width:96px"></label>
-<button class="btn primary" type="button" id="parseBtn">정리하기</button>
-<button class="btn ghost" type="button" id="clearRaw">지우기</button>
+<label class="field" style="flex:0 0 110px">기준 연도<input type="number" id="year" min="2020" max="2100"></label>
+<button class="btn primary" type="button" id="parseBtn" style="align-self:flex-end">정리하기</button>
+<button class="btn ghost" type="button" id="clearRaw" style="align-self:flex-end">지우기</button>
 </div>
 <div id="parseMsg"></div>
 </section>
 
 <section id="previewSec" hidden>
 <h2><span class="n">2</span>자동 정리 결과 확인</h2>
-<p class="desc">카테고리와 주제 태그는 자동으로 붙였어요. 틀린 부분만 고쳐 주세요. 주제는 쉼표로 구분해요. 이미 들어 있는 기사는 흐리게 표시되고 추가되지 않아요.</p>
+<p class="desc">카테고리와 주제 태그는 자동으로 붙였어요. 틀린 부분만 고쳐 주세요(주제는 쉼표로 구분). 이미 들어 있는 기사는 흐리게 표시되고 추가되지 않아요.</p>
 <div id="preview" style="display:flex;flex-direction:column;gap:10px"></div>
-<div class="row"><button class="btn primary" type="button" id="addBtn">작업본에 추가하기</button><span id="addInfo" class="desc"></span></div>
+<div class="row"><button class="btn primary" type="button" id="addBtn">사이트에 추가하기</button><span id="addInfo" class="desc"></span></div>
 </section>
 
 <section>
-<h2><span class="n">3</span>작업본 관리 · 내려받기</h2>
-<p class="desc">작업본은 이 브라우저에 자동 저장돼요. 다 정리했으면 <b>data.js 내려받기</b>를 눌러 GitHub 저장소의 data.js를 이 파일로 바꿔 올리세요. 1분 안에 사이트에 반영돼요.</p>
+<h2><span class="n">3</span>올라간 기사 관리</h2>
 <div class="stats" id="stats"></div>
-<div class="row">
-<button class="btn primary" type="button" id="dlBtn">data.js 내려받기</button>
-<label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">다른 data.js 불러오기<input type="file" id="fileIn" accept=".js,.json" hidden></label>
-<button class="btn ghost" type="button" id="resetWork">사이트에 올라간 data.js 기준으로 되돌리기</button>
-</div>
 <div id="workMsg"></div>
-<div class="row"><label>날짜 <select id="fDate"></select></label><span class="desc" id="fCount"></span></div>
+<div class="row">
+<label class="field" style="flex:0 1 240px">날짜<select id="fDate"></select></label>
+<span class="desc" id="fCount" style="align-self:flex-end;padding-bottom:10px"></span>
+</div>
 <div class="scroll"><table><thead><tr><th>날짜</th><th>카테고리</th><th>제목</th><th>주제 태그</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div>
+<div class="row">
+<button class="btn primary" type="button" id="pushBtn" disabled>수정 내용 사이트에 반영</button>
+<button class="btn" type="button" id="dlBtn">data.js 백업 내려받기</button>
+<label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">백업 불러오기<input type="file" id="fileIn" accept=".js,.json" hidden></label>
+<button class="btn ghost" type="button" id="reloadBtn">사이트 최신본 다시 불러오기</button>
+</div>
 </section>
 </div>
 
@@ -100,23 +139,96 @@ td input{height:32px;font-size:13px;width:100%}
 <script src="data.js"></script>
 <script>
 (function () {
-  var B = window.Brief, esc = B.esc, KEY = 'kmba-brief-working';
-  var BASE = window.BRIEF_DATA || { items: [] };
-  var work = load() || clone(BASE), pending = [];
+  var B = window.Brief, esc = B.esc, WKEY = 'kmba-brief-working', GKEY = 'kmba-brief-gh';
+  var work = clone(window.BRIEF_DATA || { items: [] }), pending = [], dirty = false, gh = loadGh();
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
-  function load() { try { var s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(work)); } catch (e) {} }
   function $(id) { return document.getElementById(id); }
   function msg(el, text, kind) { $(el).innerHTML = text ? '<div class="msg ' + (kind || 'ok') + '">' + text + '</div>' : ''; }
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function loadGh() { try { return JSON.parse(localStorage.getItem(GKEY) || 'null'); } catch (e) { return null; } }
+  function saveWork() { try { localStorage.setItem(WKEY, JSON.stringify(work)); } catch (e) {} }
+  function ghOn() { return !!(gh && gh.token && gh.owner && gh.repo); }
+  function sortItems() { work.items.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; }); }
+  function setDirty(v) { dirty = v; $('pushBtn').disabled = !v || !ghOn(); }
+
+  /* ---------- GitHub ---------- */
+  function b64enc(str) { var bytes = new TextEncoder().encode(str), bin = ''; for (var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(bin); }
+  function b64dec(b64) { var bin = atob(b64.replace(/\s/g, '')), bytes = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return new TextDecoder().decode(bytes); }
+  function api(path, opt) {
+    opt = opt || {};
+    return fetch('https://api.github.com/repos/' + encodeURIComponent(gh.owner) + '/' + encodeURIComponent(gh.repo) + path, {
+      method: opt.method || 'GET', cache: 'no-store',
+      headers: { 'Authorization': 'Bearer ' + gh.token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+      body: opt.body ? JSON.stringify(opt.body) : undefined
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) { var e = new Error(j.message || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+        return j;
+      });
+    });
+  }
+  function ghErr(e) {
+    if (e.status === 401) return '토큰이 올바르지 않거나 만료됐어요. 0단계에서 토큰을 다시 넣어 주세요.';
+    if (e.status === 403) return '토큰에 쓰기 권한이 없어요. Contents 권한을 Read and write로 만들었는지 확인해 주세요.';
+    if (e.status === 404) return '저장소나 data.js를 찾지 못했어요. 계정·저장소 이름과, 토큰에 이 저장소를 선택했는지 확인해 주세요.';
+    if (e.status === 409) return '그사이 다른 곳에서 data.js가 바뀌었어요. 다시 시도하면 최신본을 받아 합쳐서 올려요.';
+    return 'GitHub 연결 중 문제가 생겼어요: ' + esc(e.message);
+  }
+  function parseDataJs(text) { var j = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1); var d = JSON.parse(j); if (!d.items) throw new Error('items 없음'); return d; }
+  function fetchRemote() {
+    return api('/contents/data.js?ref=' + encodeURIComponent(gh.branch || 'main')).then(function (j) { return { sha: j.sha, data: parseDataJs(b64dec(j.content)) }; });
+  }
+  function publish(mutate, label) {
+    /* 항상 최신본을 받아서 그 위에 변경을 적용한 뒤 올림 → 다른 컴퓨터에서 올린 내용도 지워지지 않음 */
+    return fetchRemote().then(function (r) {
+      var next = mutate(clone(r.data));
+      next.updated = today();
+      next.items.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+      var body = '/* KMBA PEOPLE HR Issue Brief 데이터 — 관리자 페이지에서 자동 생성 */\nwindow.BRIEF_DATA = ' + JSON.stringify(next, null, 1) + ';\n';
+      return api('/contents/data.js', { method: 'PUT', body: { message: label, content: b64enc(body), sha: r.sha, branch: gh.branch || 'main' } })
+        .then(function (res) { work = next; saveWork(); setDirty(false); renderWork(); return res; });
+    });
+  }
+  function doneMsg(res, what) {
+    var link = res && res.commit && res.commit.html_url ? ' <a href="' + esc(res.commit.html_url) + '" target="_blank" rel="noopener">변경 기록 보기</a>' : '';
+    return what + ' 사이트에는 1분쯤 뒤에 보여요.' + link;
+  }
+
+  function refreshConn() {
+    var on = ghOn();
+    $('connBadge').className = 'conn ' + (on ? 'on' : 'off');
+    $('connBadge').textContent = on ? '자동 반영 켜짐' : '자동 반영 꺼짐';
+    $('setupHint').textContent = on ? '(연결됨 · ' + gh.owner + '/' + gh.repo + ')' : '(처음 한 번만)';
+    $('setupSec').open = !on;
+    $('addBtn').textContent = on ? '사이트에 추가하기' : '작업본에 추가하기 (자동 반영 꺼짐)';
+    setDirty(dirty);
+  }
+  $('ghOwner').value = (gh && gh.owner) || 'circle4663-netizen';
+  $('ghRepo').value = (gh && gh.repo) || 'kmba-hr-brief';
+  $('ghBranch').value = (gh && gh.branch) || 'main';
+  if (gh && gh.token) $('ghToken').placeholder = '저장된 토큰이 있어요 (바꿀 때만 입력)';
+  $('ghSave').onclick = function () {
+    var t = $('ghToken').value.trim() || (gh && gh.token) || '';
+    if (!t) { msg('ghMsg', '토큰을 붙여 넣어 주세요.', 'warn'); return; }
+    gh = { owner: $('ghOwner').value.trim(), repo: $('ghRepo').value.trim(), branch: $('ghBranch').value.trim() || 'main', token: t };
+    msg('ghMsg', '연결을 확인하는 중이에요…', 'warn');
+    fetchRemote().then(function (r) {
+      localStorage.setItem(GKEY, JSON.stringify(gh)); $('ghToken').value = '';
+      work = r.data; saveWork(); setDirty(false); renderWork(); refreshConn(); $('setupSec').open = true;
+      msg('ghMsg', '연결됐어요. 저장소의 data.js에서 기사 ' + r.data.items.length + '건을 불러왔어요.', 'ok');
+    }).catch(function (e) { msg('ghMsg', ghErr(e), 'bad'); });
+  };
+  $('ghForget').onclick = function () {
+    localStorage.removeItem(GKEY); gh = null; $('ghToken').value = ''; $('ghToken').placeholder = 'github_pat_…'; refreshConn();
+    msg('ghMsg', '이 브라우저에서 토큰을 지웠어요.', 'ok');
+  };
+
+  /* ---------- 1. 파싱 ---------- */
+  $('year').value = new Date().getFullYear();
+  function ids() { var m = {}; work.items.forEach(function (i) { m[i.id] = 1; }); return m; }
   function catSelect(v, attr) {
     return '<select ' + attr + ' aria-label="카테고리">' + B.CATS.map(function (c) { return '<option' + (c === v ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>';
   }
-  function ids() { var m = {}; work.items.forEach(function (i) { m[i.id] = 1; }); return m; }
-
-  $('year').value = new Date().getFullYear();
-
-  /* 1. 파싱 */
   $('parseBtn').onclick = function () {
     var txt = $('raw').value.trim();
     if (!txt) { msg('parseMsg', '붙여 넣은 내용이 없어요.', 'warn'); return; }
@@ -128,57 +240,62 @@ td input{height:32px;font-size:13px;width:100%}
     msg('parseMsg', dates.map(function (d) { return B.dinfo(d).long; }).join(', ') + ' · 기사 ' + pending.length + '건을 읽었어요 (새 기사 ' + newN + '건).' +
       (r.warnings.length ? '<br>확인 필요: ' + r.warnings.map(esc).join('<br>') : ''), r.warnings.length ? 'warn' : 'ok');
     renderPreview();
+    $('previewSec').scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   $('clearRaw').onclick = function () { $('raw').value = ''; msg('parseMsg', ''); $('previewSec').hidden = true; pending = []; };
-
   function renderPreview() {
     $('previewSec').hidden = false;
     $('preview').innerHTML = pending.map(function (it, i) {
-      var c = B.COLORS[it.cat][0];
-      return '<div class="item' + (it.dup ? ' dup' : '') + '">' +
-        '<div class="item-top"><span class="dot" style="background:' + c + '"></span>' + catSelect(it.cat, 'data-pi="' + i + '" data-f="cat"') +
-        '<input type="date" value="' + (it.date || '') + '" data-pi="' + i + '" data-f="date" aria-label="날짜">' +
-        (it.dup ? '<span class="tag">이미 있음</span>' : '') + '</div>' +
-        '<div class="item-title">' + esc(it.title) + '</div>' +
+      return '<div class="item' + (it.dup ? ' dup' : '') + '"><div class="item-top"><span class="dot" style="background:' + B.COLORS[it.cat][0] + '"></span>' +
+        catSelect(it.cat, 'data-pi="' + i + '" data-f="cat"') + '<input type="date" value="' + (it.date || '') + '" data-pi="' + i + '" data-f="date" aria-label="날짜">' +
+        (it.dup ? '<span class="tag">이미 있음</span>' : '') + '</div><div class="item-title">' + esc(it.title) + '</div>' +
         '<ul class="item-pts">' + it.points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' +
-        '<div class="row"><label style="flex:1 1 300px">주제 <input class="topics" type="text" value="' + esc(it.topics.join(', ')) + '" data-pi="' + i + '" data-f="topics"></label></div>' +
+        '<label class="field" style="flex:1 1 100%">주제 태그<input type="text" value="' + esc(it.topics.join(', ')) + '" data-pi="' + i + '" data-f="topics"></label>' +
         '<div class="item-meta">' + esc(it.src || '매체 없음') + ' · ' + esc(it.url || '링크 없음') + '</div></div>';
     }).join('');
     var n = pending.filter(function (i) { return !i.dup; }).length;
-    $('addBtn').disabled = !n; $('addInfo').textContent = n ? '새 기사 ' + n + '건이 추가돼요.' : '추가할 새 기사가 없어요.';
+    $('addBtn').disabled = !n; $('addInfo').textContent = n ? '새 기사 ' + n + '건' : '추가할 새 기사가 없어요.';
   }
   $('preview').addEventListener('change', function (e) {
     var el = e.target, i = el.getAttribute('data-pi'), f = el.getAttribute('data-f'); if (i == null) return;
     var it = pending[+i];
     if (f === 'cat') it.cat = el.value;
-    if (f === 'date') { it.date = el.value; }
+    if (f === 'date') it.date = el.value;
     if (f === 'topics') it.topics = el.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
     if (f !== 'topics') renderPreview();
   });
 
-  /* 2. 추가 */
-  $('addBtn').onclick = function () {
-    var have = ids(), added = 0;
-    pending.forEach(function (it) {
-      if (it.dup || !it.date) return;
-      it.id = B.makeId(it); if (have[it.id]) return;
-      work.items.push({ id: it.id, date: it.date, title: it.title, points: it.points, src: it.src, url: it.url, cat: it.cat, topics: it.topics });
-      added++;
+  /* ---------- 2. 추가 ---------- */
+  function newItems() {
+    return pending.filter(function (it) { return !it.dup && it.date; }).map(function (it) {
+      return { id: B.makeId(it), date: it.date, title: it.title, points: it.points, src: it.src, url: it.url, cat: it.cat, topics: it.topics };
     });
-    work.items.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
-    work.updated = today(); save();
-    $('raw').value = ''; pending = []; $('previewSec').hidden = true;
-    msg('parseMsg', '작업본에 ' + added + '건을 추가했어요. 아래 3단계에서 data.js를 내려받아 올리면 사이트에 반영돼요.', 'ok');
-    renderWork(); $('stats').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function addInto(data, items) {
+    var have = {}; data.items.forEach(function (i) { have[i.id] = 1; });
+    var n = 0; items.forEach(function (it) { if (!have[it.id]) { data.items.push(it); n++; } });
+    return n;
+  }
+  function afterAdd() { $('raw').value = ''; pending = []; $('previewSec').hidden = true; }
+  $('addBtn').onclick = function () {
+    var items = newItems(), added = 0;
+    if (!items.length) return;
+    if (ghOn()) {
+      $('addBtn').disabled = true; msg('parseMsg', '사이트에 올리는 중이에요…', 'warn');
+      publish(function (d) { added = addInto(d, items); return d; }, '브리프 추가: ' + items.map(function (i) { return i.date; }).filter(function (d, i, a) { return a.indexOf(d) === i; }).join(', ') + ' (' + items.length + '건)')
+        .then(function (res) { afterAdd(); msg('parseMsg', doneMsg(res, '기사 ' + added + '건을 사이트에 추가했어요.'), 'ok'); })
+        .catch(function (e) { $('addBtn').disabled = false; msg('parseMsg', ghErr(e), 'bad'); });
+    } else {
+      added = addInto(work, items); sortItems(); work.updated = today(); saveWork(); afterAdd(); renderWork();
+      msg('parseMsg', '작업본에 ' + added + '건을 추가했어요. 자동 반영이 꺼져 있어서 사이트에는 아직 안 보여요. 0단계에서 자동 반영을 켜거나, 3단계에서 data.js를 내려받아 GitHub에 직접 올려 주세요.', 'warn');
+    }
   };
 
-  /* 3. 작업본 */
+  /* ---------- 3. 관리 ---------- */
   function renderWork() {
     var dates = work.items.map(function (i) { return i.date; }).filter(function (d, i, a) { return a.indexOf(d) === i; }).sort().reverse();
-    var baseN = (BASE.items || []).length, diff = work.items.length - baseN;
     $('stats').innerHTML = '<div class="stat">전체 기사<b>' + work.items.length + '건</b></div><div class="stat">브리프 날짜<b>' + dates.length + '일</b></div>' +
-      '<div class="stat">최근 날짜<b>' + (dates[0] ? B.dinfo(dates[0]).long : '-') + '</b></div>' +
-      '<div class="stat">올라간 파일 대비<b>' + (diff === 0 ? '변경 없음' : (diff > 0 ? '+' : '') + diff + '건') + '</b></div>';
+      '<div class="stat">최근 날짜<b>' + (dates[0] ? B.dinfo(dates[0]).long : '-') + '</b></div><div class="stat">마지막 업데이트<b>' + esc(work.updated || '-') + '</b></div>';
     var cur = $('fDate').value;
     $('fDate').innerHTML = '<option value="">전체</option>' + dates.map(function (d) { return '<option value="' + d + '">' + B.dinfo(d).long + '</option>'; }).join('');
     if (dates.indexOf(cur) >= 0) $('fDate').value = cur;
@@ -186,48 +303,73 @@ td input{height:32px;font-size:13px;width:100%}
     $('fCount').textContent = rows.length + '건 표시';
     $('tbody').innerHTML = rows.map(function (it) {
       return '<tr><td style="white-space:nowrap">' + it.date.slice(5).replace('-', '/') + '</td><td>' + catSelect(it.cat, 'data-id="' + it.id + '" data-f="cat"') + '</td>' +
-        '<td style="min-width:260px">' + esc(it.title) + '<div class="item-meta">' + esc(it.src) + '</div></td>' +
-        '<td style="min-width:200px"><input type="text" value="' + esc(it.topics.join(', ')) + '" data-id="' + it.id + '" data-f="topics" aria-label="주제 태그"></td>' +
+        '<td style="min-width:240px">' + esc(it.title) + '<div class="item-meta">' + esc(it.src) + '</div></td>' +
+        '<td style="min-width:190px"><input type="text" value="' + esc(it.topics.join(', ')) + '" data-id="' + it.id + '" data-f="topics" aria-label="주제 태그"></td>' +
         '<td><button class="del" type="button" data-del="' + it.id + '">삭제</button></td></tr>';
     }).join('');
   }
+  var edits = {}; /* id → {cat, topics} : 최신본 위에 다시 적용 */
   $('fDate').onchange = renderWork;
   $('tbody').addEventListener('change', function (e) {
     var el = e.target, id = el.getAttribute('data-id'); if (!id) return;
     var it = work.items.filter(function (i) { return i.id === id; })[0]; if (!it) return;
-    if (el.getAttribute('data-f') === 'cat') it.cat = el.value;
-    else it.topics = el.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
-    work.updated = today(); save(); msg('workMsg', '저장했어요.', 'ok');
+    edits[id] = edits[id] || {};
+    if (el.getAttribute('data-f') === 'cat') { it.cat = el.value; edits[id].cat = el.value; }
+    else { it.topics = el.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean); edits[id].topics = it.topics; }
+    saveWork(); setDirty(true);
+    msg('workMsg', ghOn() ? '수정했어요. <b>수정 내용 사이트에 반영</b>을 누르면 사이트에 적용돼요.' : '작업본에 저장했어요. 자동 반영이 꺼져 있어요.', 'warn');
   });
   $('tbody').addEventListener('click', function (e) {
     var id = e.target.getAttribute && e.target.getAttribute('data-del'); if (!id) return;
     var it = work.items.filter(function (i) { return i.id === id; })[0];
-    if (!confirm('“' + it.title.slice(0, 30) + '…” 기사를 작업본에서 뺄까요?')) return;
-    work.items = work.items.filter(function (i) { return i.id !== id; }); work.updated = today(); save(); renderWork();
-    msg('workMsg', '삭제했어요. data.js를 내려받아 올려야 사이트에서도 빠져요.', 'warn');
+    if (!confirm('“' + it.title.slice(0, 30) + '…” 기사를 사이트에서 뺄까요?\n(GitHub 변경 기록에서 되돌릴 수 있어요)')) return;
+    if (ghOn()) {
+      msg('workMsg', '사이트에서 빼는 중이에요…', 'warn');
+      publish(function (d) { d.items = d.items.filter(function (i) { return i.id !== id; }); applyEdits(d); return d; }, '기사 삭제: ' + it.title.slice(0, 40))
+        .then(function (res) { edits = {}; msg('workMsg', doneMsg(res, '기사를 뺐어요.'), 'ok'); })
+        .catch(function (e) { msg('workMsg', ghErr(e), 'bad'); });
+    } else {
+      work.items = work.items.filter(function (i) { return i.id !== id; }); saveWork(); renderWork();
+      msg('workMsg', '작업본에서 뺐어요. 자동 반영이 꺼져 있어서 사이트에는 그대로예요.', 'warn');
+    }
   });
+  function applyEdits(d) {
+    d.items.forEach(function (i) { var x = edits[i.id]; if (!x) return; if (x.cat) i.cat = x.cat; if (x.topics) i.topics = x.topics; });
+  }
+  $('pushBtn').onclick = function () {
+    $('pushBtn').disabled = true; msg('workMsg', '사이트에 반영하는 중이에요…', 'warn');
+    publish(function (d) { applyEdits(d); return d; }, '카테고리·주제 수정 (' + Object.keys(edits).length + '건)')
+      .then(function (res) { edits = {}; msg('workMsg', doneMsg(res, '수정 내용을 반영했어요.'), 'ok'); })
+      .catch(function (e) { setDirty(true); msg('workMsg', ghErr(e), 'bad'); });
+  };
   $('dlBtn').onclick = function () {
-    var body = '/* KMBA PEOPLE HR Issue Brief 데이터 — 관리자 페이지에서 ' + today() + ' 생성 */\nwindow.BRIEF_DATA = ' + JSON.stringify(work, null, 1) + ';\n';
+    var body = '/* KMBA PEOPLE HR Issue Brief 데이터 — ' + today() + ' 백업 */\nwindow.BRIEF_DATA = ' + JSON.stringify(work, null, 1) + ';\n';
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'text/javascript' })); a.download = 'data.js';
     document.body.appendChild(a); a.click(); a.remove();
-    msg('workMsg', 'data.js를 내려받았어요. GitHub 저장소에서 기존 data.js를 이 파일로 바꿔 올리세요.', 'ok');
   };
   $('fileIn').onchange = function (e) {
     var f = e.target.files[0]; if (!f) return;
     f.text().then(function (t) {
       try {
-        var j = t.trim(); j = j.slice(j.indexOf('{'), j.lastIndexOf('}') + 1);
-        var d = JSON.parse(j); if (!d.items) throw 0;
-        work = d; save(); renderWork(); msg('workMsg', f.name + '에서 ' + d.items.length + '건을 불러왔어요.', 'ok');
-      } catch (err) { msg('workMsg', '파일을 읽지 못했어요. 이 페이지에서 내려받은 data.js인지 확인해 주세요.', 'warn'); }
+        var d = parseDataJs(t);
+        if (ghOn()) {
+          if (!confirm(f.name + '의 기사 ' + d.items.length + '건으로 사이트 내용을 통째로 바꿀까요?')) return;
+          publish(function () { return d; }, '백업에서 복원 (' + d.items.length + '건)').then(function (res) { msg('workMsg', doneMsg(res, '백업으로 되돌렸어요.'), 'ok'); }).catch(function (er) { msg('workMsg', ghErr(er), 'bad'); });
+        } else { work = d; saveWork(); renderWork(); msg('workMsg', f.name + '에서 ' + d.items.length + '건을 불러왔어요.', 'ok'); }
+      } catch (err) { msg('workMsg', '파일을 읽지 못했어요. 이 페이지에서 내려받은 data.js인지 확인해 주세요.', 'bad'); }
     });
     e.target.value = '';
   };
-  $('resetWork').onclick = function () {
-    if (!confirm('작업본의 변경 내용을 버리고 사이트에 올라간 data.js 기준으로 되돌릴까요?')) return;
-    work = clone(BASE); save(); renderWork(); msg('workMsg', '되돌렸어요.', 'ok');
+  $('reloadBtn').onclick = function () {
+    if (dirty && !confirm('아직 반영하지 않은 수정 내용이 있어요. 버리고 최신본을 불러올까요?')) return;
+    if (!ghOn()) { work = clone(window.BRIEF_DATA || { items: [] }); edits = {}; saveWork(); setDirty(false); renderWork(); msg('workMsg', '사이트에 올라간 data.js를 불러왔어요.', 'ok'); return; }
+    fetchRemote().then(function (r) { work = r.data; edits = {}; saveWork(); setDirty(false); renderWork(); msg('workMsg', '저장소 최신본을 불러왔어요.', 'ok'); })
+      .catch(function (e) { msg('workMsg', ghErr(e), 'bad'); });
   };
-  renderWork();
+
+  /* ---------- 시작 ---------- */
+  refreshConn(); renderWork();
+  if (ghOn()) fetchRemote().then(function (r) { work = r.data; saveWork(); renderWork(); }).catch(function (e) { msg('workMsg', ghErr(e), 'bad'); });
 })();
 </script>
 </body>
