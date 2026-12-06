@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>관리자 · KMBA PEOPLE HR Issue Brief</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+:root{--crimson:#8B0029;--ink:#16181D;--muted:#5B6270;--line:#E3E6EC;--bg:#F4F5F8;--ok:#0F7B6C;--warn:#A15C07}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',sans-serif;word-break:keep-all;overflow-wrap:break-word}
+button,input,select,textarea{font-family:inherit;font-size:14px;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--crimson);outline-offset:2px}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:16px 0}
+.top h1{margin:0;font-size:18px;font-weight:900;color:var(--crimson)}
+.top h1 span{color:var(--ink);font-weight:500}
+.badge{font-size:12px;font-weight:700;background:#FDE8EC;color:var(--crimson);padding:3px 8px;border-radius:6px;margin-left:8px}
+.top a{font-size:14px;font-weight:700;color:var(--crimson)}
+section{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;margin:20px 0;display:flex;flex-direction:column;gap:14px}
+h2{margin:0;font-size:17px;font-weight:900;display:flex;align-items:center;gap:10px}
+h2 .n{width:26px;height:26px;border-radius:50%;background:var(--crimson);color:#fff;font-size:13px;display:inline-flex;align-items:center;justify-content:center}
+.desc{margin:0;font-size:14px;color:var(--muted);line-height:1.6}
+textarea{width:100%;min-height:220px;padding:14px;border:1px solid var(--line);border-radius:12px;line-height:1.6;resize:vertical}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.row label{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+input[type=number],input[type=date],input[type=text],select{height:38px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.btn{height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:700;cursor:pointer}
+.btn.primary{background:var(--crimson);border-color:var(--crimson);color:#fff}
+.btn.ghost{border-color:transparent;color:var(--muted)}
+.btn:disabled{opacity:.4;cursor:default}
+.msg{font-size:13px;padding:10px 12px;border-radius:8px;line-height:1.6}
+.msg.ok{background:#E3F4F1;color:var(--ok)}
+.msg.warn{background:#FBF0DC;color:var(--warn)}
+.item{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.item.dup{opacity:.55}
+.item-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.item-title{font-size:15px;font-weight:700;line-height:1.5}
+.item-pts{margin:0;padding-left:18px;font-size:13px;color:#3A3F48;line-height:1.6}
+.item-meta{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;background:#FBF0DC;color:var(--warn)}
+input.topics{flex:1 1 260px}
+.stats{display:flex;flex-wrap:wrap;gap:8px}
+.stat{background:var(--bg);border-radius:10px;padding:10px 14px;font-size:13px}
+.stat b{display:block;font-size:20px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #EEF0F3;vertical-align:top}
+th{color:var(--muted);font-weight:700;white-space:nowrap}
+td select{height:32px;font-size:13px}
+td input{height:32px;font-size:13px;width:100%}
+.scroll{overflow-x:auto}
+.del{border:0;background:transparent;color:#C2410C;cursor:pointer;font-weight:700;min-height:32px}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+<h1>KMBA PEOPLE <span>HR Issue Brief</span><span class="badge">관리자</span></h1>
+<a href="./?preview=1" target="_blank" rel="noopener">작업본으로 사이트 미리보기 ↗</a>
+</div></header>
+<div class="wrap">
+
+<section>
+<h2><span class="n">1</span>브리프 원문 붙여 넣기</h2>
+<p class="desc">카카오톡 등으로 받은 브리프를 그대로 붙여 넣으세요. 여러 날짜를 한 번에 넣어도 돼요. ‘📌 12/04 … Issue Brief’ 줄에서 날짜를, ‘■’ 줄에서 제목을, ‘º’ 줄에서 요약을, ‘*(매체) (링크)’ 줄에서 출처를 읽어요.</p>
+<textarea id="raw" placeholder="📌 12/05 KMBA PEOPLE HR Issue Brief&#10;&#10;■ 기사 제목&#10;º 요약 1&#10;º 요약 2&#10;&#10;*(매체명) (https://...) [기사]"></textarea>
+<div class="row">
+<label>기준 연도 <input type="number" id="year" min="2020" max="2100" style="width:96px"></label>
+<button class="btn primary" type="button" id="parseBtn">정리하기</button>
+<button class="btn ghost" type="button" id="clearRaw">지우기</button>
+</div>
+<div id="parseMsg"></div>
+</section>
+
+<section id="previewSec" hidden>
+<h2><span class="n">2</span>자동 정리 결과 확인</h2>
+<p class="desc">카테고리와 주제 태그는 자동으로 붙였어요. 틀린 부분만 고쳐 주세요. 주제는 쉼표로 구분해요. 이미 들어 있는 기사는 흐리게 표시되고 추가되지 않아요.</p>
+<div id="preview" style="display:flex;flex-direction:column;gap:10px"></div>
+<div class="row"><button class="btn primary" type="button" id="addBtn">작업본에 추가하기</button><span id="addInfo" class="desc"></span></div>
+</section>
+
+<section>
+<h2><span class="n">3</span>작업본 관리 · 내려받기</h2>
+<p class="desc">작업본은 이 브라우저에 자동 저장돼요. 다 정리했으면 <b>data.js 내려받기</b>를 눌러 GitHub 저장소의 data.js를 이 파일로 바꿔 올리세요. 1분 안에 사이트에 반영돼요.</p>
+<div class="stats" id="stats"></div>
+<div class="row">
+<button class="btn primary" type="button" id="dlBtn">data.js 내려받기</button>
+<label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">다른 data.js 불러오기<input type="file" id="fileIn" accept=".js,.json" hidden></label>
+<button class="btn ghost" type="button" id="resetWork">사이트에 올라간 data.js 기준으로 되돌리기</button>
+</div>
+<div id="workMsg"></div>
+<div class="row"><label>날짜 <select id="fDate"></select></label><span class="desc" id="fCount"></span></div>
+<div class="scroll"><table><thead><tr><th>날짜</th><th>카테고리</th><th>제목</th><th>주제 태그</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div>
+</section>
+</div>
+
+<script src="brief-core.js"></script>
+<script src="data.js"></script>
+<script>
+(function () {
+  var B = window.Brief, esc = B.esc, KEY = 'kmba-brief-working';
+  var BASE = window.BRIEF_DATA || { items: [] };
+  var work = load() || clone(BASE), pending = [];
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function load() { try { var s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(work)); } catch (e) {} }
+  function $(id) { return document.getElementById(id); }
+  function msg(el, text, kind) { $(el).innerHTML = text ? '<div class="msg ' + (kind || 'ok') + '">' + text + '</div>' : ''; }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function catSelect(v, attr) {
+    return '<select ' + attr + ' aria-label="카테고리">' + B.CATS.map(function (c) { return '<option' + (c === v ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>';
+  }
+  function ids() { var m = {}; work.items.forEach(function (i) { m[i.id] = 1; }); return m; }
+
+  $('year').value = new Date().getFullYear();
+
+  /* 1. 파싱 */
+  $('parseBtn').onclick = function () {
+    var txt = $('raw').value.trim();
+    if (!txt) { msg('parseMsg', '붙여 넣은 내용이 없어요.', 'warn'); return; }
+    var r = B.parse(txt, +$('year').value || new Date().getFullYear()), have = ids();
+    pending = r.items.map(function (it) { it.id = B.makeId(it); it.dup = !!have[it.id]; return it; });
+    if (!pending.length) { msg('parseMsg', '기사를 찾지 못했어요. ‘■’로 시작하는 제목 줄이 있는지 확인해 주세요.', 'warn'); $('previewSec').hidden = true; return; }
+    var dates = pending.map(function (i) { return i.date; }).filter(function (d, i, a) { return d && a.indexOf(d) === i; });
+    var newN = pending.filter(function (i) { return !i.dup; }).length;
+    msg('parseMsg', dates.map(function (d) { return B.dinfo(d).long; }).join(', ') + ' · 기사 ' + pending.length + '건을 읽었어요 (새 기사 ' + newN + '건).' +
+      (r.warnings.length ? '<br>확인 필요: ' + r.warnings.map(esc).join('<br>') : ''), r.warnings.length ? 'warn' : 'ok');
+    renderPreview();
+  };
+  $('clearRaw').onclick = function () { $('raw').value = ''; msg('parseMsg', ''); $('previewSec').hidden = true; pending = []; };
+
+  function renderPreview() {
+    $('previewSec').hidden = false;
+    $('preview').innerHTML = pending.map(function (it, i) {
+      var c = B.COLORS[it.cat][0];
+      return '<div class="item' + (it.dup ? ' dup' : '') + '">' +
+        '<div class="item-top"><span class="dot" style="background:' + c + '"></span>' + catSelect(it.cat, 'data-pi="' + i + '" data-f="cat"') +
+        '<input type="date" value="' + (it.date || '') + '" data-pi="' + i + '" data-f="date" aria-label="날짜">' +
+        (it.dup ? '<span class="tag">이미 있음</span>' : '') + '</div>' +
+        '<div class="item-title">' + esc(it.title) + '</div>' +
+        '<ul class="item-pts">' + it.points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' +
+        '<div class="row"><label style="flex:1 1 300px">주제 <input class="topics" type="text" value="' + esc(it.topics.join(', ')) + '" data-pi="' + i + '" data-f="topics"></label></div>' +
+        '<div class="item-meta">' + esc(it.src || '매체 없음') + ' · ' + esc(it.url || '링크 없음') + '</div></div>';
+    }).join('');
+    var n = pending.filter(function (i) { return !i.dup; }).length;
+    $('addBtn').disabled = !n; $('addInfo').textContent = n ? '새 기사 ' + n + '건이 추가돼요.' : '추가할 새 기사가 없어요.';
+  }
+  $('preview').addEventListener('change', function (e) {
+    var el = e.target, i = el.getAttribute('data-pi'), f = el.getAttribute('data-f'); if (i == null) return;
+    var it = pending[+i];
+    if (f === 'cat') it.cat = el.value;
+    if (f === 'date') { it.date = el.value; }
+    if (f === 'topics') it.topics = el.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    if (f !== 'topics') renderPreview();
+  });
+
+  /* 2. 추가 */
+  $('addBtn').onclick = function () {
+    var have = ids(), added = 0;
+    pending.forEach(function (it) {
+      if (it.dup || !it.date) return;
+      it.id = B.makeId(it); if (have[it.id]) return;
+      work.items.push({ id: it.id, date: it.date, title: it.title, points: it.points, src: it.src, url: it.url, cat: it.cat, topics: it.topics });
+      added++;
+    });
+    work.items.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    work.updated = today(); save();
+    $('raw').value = ''; pending = []; $('previewSec').hidden = true;
+    msg('parseMsg', '작업본에 ' + added + '건을 추가했어요. 아래 3단계에서 data.js를 내려받아 올리면 사이트에 반영돼요.', 'ok');
+    renderWork(); $('stats').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  /* 3. 작업본 */
+  function renderWork() {
+    var dates = work.items.map(function (i) { return i.date; }).filter(function (d, i, a) { return a.indexOf(d) === i; }).sort().reverse();
+    var baseN = (BASE.items || []).length, diff = work.items.length - baseN;
+    $('stats').innerHTML = '<div class="stat">전체 기사<b>' + work.items.length + '건</b></div><div class="stat">브리프 날짜<b>' + dates.length + '일</b></div>' +
+      '<div class="stat">최근 날짜<b>' + (dates[0] ? B.dinfo(dates[0]).long : '-') + '</b></div>' +
+      '<div class="stat">올라간 파일 대비<b>' + (diff === 0 ? '변경 없음' : (diff > 0 ? '+' : '') + diff + '건') + '</b></div>';
+    var cur = $('fDate').value;
+    $('fDate').innerHTML = '<option value="">전체</option>' + dates.map(function (d) { return '<option value="' + d + '">' + B.dinfo(d).long + '</option>'; }).join('');
+    if (dates.indexOf(cur) >= 0) $('fDate').value = cur;
+    var f = $('fDate').value, rows = work.items.filter(function (i) { return !f || i.date === f; });
+    $('fCount').textContent = rows.length + '건 표시';
+    $('tbody').innerHTML = rows.map(function (it) {
+      return '<tr><td style="white-space:nowrap">' + it.date.slice(5).replace('-', '/') + '</td><td>' + catSelect(it.cat, 'data-id="' + it.id + '" data-f="cat"') + '</td>' +
+        '<td style="min-width:260px">' + esc(it.title) + '<div class="item-meta">' + esc(it.src) + '</div></td>' +
+        '<td style="min-width:200px"><input type="text" value="' + esc(it.topics.join(', ')) + '" data-id="' + it.id + '" data-f="topics" aria-label="주제 태그"></td>' +
+        '<td><button class="del" type="button" data-del="' + it.id + '">삭제</button></td></tr>';
+    }).join('');
+  }
+  $('fDate').onchange = renderWork;
+  $('tbody').addEventListener('change', function (e) {
+    var el = e.target, id = el.getAttribute('data-id'); if (!id) return;
+    var it = work.items.filter(function (i) { return i.id === id; })[0]; if (!it) return;
+    if (el.getAttribute('data-f') === 'cat') it.cat = el.value;
+    else it.topics = el.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    work.updated = today(); save(); msg('workMsg', '저장했어요.', 'ok');
+  });
+  $('tbody').addEventListener('click', function (e) {
+    var id = e.target.getAttribute && e.target.getAttribute('data-del'); if (!id) return;
+    var it = work.items.filter(function (i) { return i.id === id; })[0];
+    if (!confirm('“' + it.title.slice(0, 30) + '…” 기사를 작업본에서 뺄까요?')) return;
+    work.items = work.items.filter(function (i) { return i.id !== id; }); work.updated = today(); save(); renderWork();
+    msg('workMsg', '삭제했어요. data.js를 내려받아 올려야 사이트에서도 빠져요.', 'warn');
+  });
+  $('dlBtn').onclick = function () {
+    var body = '/* KMBA PEOPLE HR Issue Brief 데이터 — 관리자 페이지에서 ' + today() + ' 생성 */\nwindow.BRIEF_DATA = ' + JSON.stringify(work, null, 1) + ';\n';
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'text/javascript' })); a.download = 'data.js';
+    document.body.appendChild(a); a.click(); a.remove();
+    msg('workMsg', 'data.js를 내려받았어요. GitHub 저장소에서 기존 data.js를 이 파일로 바꿔 올리세요.', 'ok');
+  };
+  $('fileIn').onchange = function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    f.text().then(function (t) {
+      try {
+        var j = t.trim(); j = j.slice(j.indexOf('{'), j.lastIndexOf('}') + 1);
+        var d = JSON.parse(j); if (!d.items) throw 0;
+        work = d; save(); renderWork(); msg('workMsg', f.name + '에서 ' + d.items.length + '건을 불러왔어요.', 'ok');
+      } catch (err) { msg('workMsg', '파일을 읽지 못했어요. 이 페이지에서 내려받은 data.js인지 확인해 주세요.', 'warn'); }
+    });
+    e.target.value = '';
+  };
+  $('resetWork').onclick = function () {
+    if (!confirm('작업본의 변경 내용을 버리고 사이트에 올라간 data.js 기준으로 되돌릴까요?')) return;
+    work = clone(BASE); save(); renderWork(); msg('workMsg', '되돌렸어요.', 'ok');
+  };
+  renderWork();
+})();
+</script>
+</body>
+</html>
