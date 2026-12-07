@@ -208,11 +208,17 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
     if (!t) { msg('ghMsg', '토큰을 붙여 넣어 주세요.', 'warn'); return; }
     gh = { owner: $('ghOwner').value.trim(), repo: $('ghRepo').value.trim(), branch: $('ghBranch').value.trim() || 'main', token: t };
     msg('ghMsg', '연결을 확인하는 중이에요…', 'warn');
+    var prev = localStorage.getItem(GKEY);
+    localStorage.setItem(GKEY, JSON.stringify(gh)); /* 새 토큰으로 확인 */
     fetchRemote().then(function (r) {
-      localStorage.setItem(GKEY, JSON.stringify(gh)); $('ghToken').value = '';
+      $('ghToken').value = '';
       work = r.data; saveWork(); setDirty(false); renderWork(); catDraft = null; renderCats(); refreshConn(); $('setupSec').open = true;
       msg('ghMsg', '연결됐어요. 저장소의 data.js에서 기사 ' + r.data.items.length + '건을 불러왔어요.', 'ok');
-    }).catch(function (e) { msg('ghMsg', ghErr(e), 'bad'); });
+    }).catch(function (e) {
+      if (prev) localStorage.setItem(GKEY, prev); else localStorage.removeItem(GKEY); /* 실패하면 원래 설정으로 */
+      gh = loadGh(); refreshConn(); $('setupSec').open = true;
+      msg('ghMsg', ghErr(e), 'bad');
+    });
   };
   $('ghForget').onclick = function () {
     localStorage.removeItem(GKEY); gh = null; $('ghToken').value = ''; $('ghToken').placeholder = 'github_pat_…'; refreshConn();
