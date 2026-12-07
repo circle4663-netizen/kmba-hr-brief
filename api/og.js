@@ -2,7 +2,6 @@
 import { ImageResponse } from '@vercel/og';
 import { COLORS, loadData, pick, dinfo, shortTitle } from './_brief.js';
 
-export const config = { runtime: 'edge' };
 
 const CRIMSON = '#8B0029';
 const h = (type, style, children) => ({ type, props: { style, children } });
@@ -53,9 +52,13 @@ function collectText(node, out) {
   return collectText(c, out);
 }
 
-export default async function handler(req) {
+export async function GET(req) {
   const url = new URL(req.url);
-  const { key, items } = pick(await loadData(url.origin), url.searchParams.get('d'));
+  const proto = req.headers.get('x-forwarded-proto') || 'https';
+  const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || url.host;
+  const origin = host ? proto + '://' + host : url.origin;
+  try {
+  const { key, items } = pick(await loadData(origin), url.searchParams.get('d'));
   const el = card(key, items);
   const text = collectText(el, '') + '0123456789·…';
   const [w700, w900] = await Promise.all([googleFont(700, text), googleFont(900, text)]);
@@ -64,4 +67,7 @@ export default async function handler(req) {
     fonts: [{ name: 'Noto Sans KR', data: w700, weight: 700, style: 'normal' }, { name: 'Noto Sans KR', data: w900, weight: 900, style: 'normal' }],
     headers: { 'Cache-Control': 'public, max-age=300, s-maxage=300' }
   });
+  } catch (e) {
+    return new Response('미리보기 이미지를 만들지 못했어요: ' + (e && e.message), { status: 500, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  }
 }
