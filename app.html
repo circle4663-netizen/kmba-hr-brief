@@ -126,6 +126,22 @@ main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px}
 .pts i{flex:0 0 6px;margin-top:10px;height:6px;border-radius:50%}
 .card-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid #EEF0F3}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
+.issue{font-size:12px;font-weight:700;color:#fff;background:var(--ink);padding:3px 9px;border-radius:6px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid #EEF0F3}
+.tabs button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:700;color:#3A3F48;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--crimson);border-color:var(--crimson);color:#fff}
+.cmp{display:flex;flex-direction:column;gap:2px;background:#FAF7F7;border-radius:10px;padding:12px 10px}
+.cmp b{font-size:13px;padding:0 4px 4px}
+.cmp button{display:flex;gap:10px;text-align:left;border:0;background:transparent;font-size:13px;line-height:1.5;padding:6px 4px;border-radius:6px;cursor:pointer;color:#3A3F48}
+.cmp button:hover{background:#F2ECEE}
+.cmp button.on{background:#F2E3E8}
+.cmp button span:first-child{flex:0 0 76px;font-weight:700;color:var(--crimson)}
+.multi{font-size:12px;font-weight:700;color:#0F7B6C;background:#E3F4F1;padding:3px 8px;border-radius:6px}
+.rel{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:13px;color:var(--muted);background:#FAF7F7;border-radius:10px;padding:10px 12px}
+.rel b{color:var(--ink);margin-right:4px}
+.rel a{color:var(--crimson);font-weight:700;text-decoration:none;border-bottom:1px solid #E8C5CF;padding:2px 0}
+.rel a:hover{border-bottom-color:var(--crimson)}
+.rel .sep{color:#B9B2B5}
 .tags button{min-height:28px;padding:0 8px;border:0;border-radius:6px;background:#F4F5F8;color:var(--muted);font-size:12px;cursor:pointer}
 .src{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:8px;background:var(--crimson);color:#fff;font-size:13px;font-weight:700;text-decoration:none}
 .src:hover{color:#fff;background:var(--crimson-d)}
@@ -263,7 +279,7 @@ footer .wrap{padding:24px;display:flex;flex-wrap:wrap;justify-content:space-betw
   var KEYS = ITEMS.map(function (i) { return i.date; }).filter(function (k, i, a) { return a.indexOf(k) === i; }).sort();
   var LATEST = KEYS[KEYS.length - 1];
   var now = new Date(), TODAY = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
-  var PER = 10, S = { dates: LATEST ? [LATEST] : [], cat: null, topic: null, q: '', idx: 0, vy: 0, vm: 0, page: 1 };
+  var PER = 10, S = { dates: LATEST ? [LATEST] : [], cat: null, topic: null, q: '', idx: 0, vy: 0, vm: 0, page: 1, tab: {} };
   var qd = (location.search.match(/[?&]d=(\d{4,8})/) || [])[1];
   if (qd) { var hit = KEYS.filter(function (k) { return qd.length === 8 ? k.replace(/-/g, '') === qd : k.slice(5).replace('-', '') === qd.slice(-4); }).pop(); if (hit) S.dates = [hit]; }
   var START = S.dates[0] || LATEST;
@@ -279,7 +295,7 @@ footer .wrap{padding:24px;display:flex;flex-wrap:wrap;justify-content:space-betw
     var q = S.q.trim().toLowerCase();
     return ITEMS.filter(function (it) {
       if (S.dates.indexOf(it.date) < 0) return false;
-      return !q || (it.title + ' ' + it.points.join(' ') + ' ' + it.topics.join(' ') + ' ' + it.src).toLowerCase().indexOf(q) >= 0;
+      return !q || (it.title + ' ' + it.points.join(' ') + ' ' + it.topics.join(' ') + ' ' + it.src + ' ' + (it.related || []).map(function (r) { return r.src; }).join(' ')).toLowerCase().indexOf(q) >= 0;
     });
   }
   function selLabel() {
@@ -339,6 +355,28 @@ footer .wrap{padding:24px;display:flex;flex-wrap:wrap;justify-content:space-betw
     $('all').className = S.dates.length && S.dates.length === KEYS.length ? 'on' : '';
   }
 
+  /* 기사 카드 (같은 이슈 기사는 매체별 탭으로 묶음) */
+  function shortLine(p) { var t = String(p || '').replace(/\s+/g, ' ').trim(); if (t.length <= 50) return t; var c = t.slice(0, 50), sp = c.lastIndexOf(' '); return (sp > 30 ? c.slice(0, sp) : c).replace(/[\s,·…]+$/, '') + '…'; }
+  function srcName(it) { return it.src || (it.url || '').replace(/^https?:\/\/(www\.)?/, '').split('/')[0] || '매체'; }
+  function cardHTML(g, no) {
+    var key = g[0].issue || g[0].id, ti = Math.min(S.tab[key] || 0, g.length - 1), it = g[ti], multi = g.length > 1;
+    var cc = CO(it.cat), c = [cc.color, cc.soft], rel = (it.related || []).filter(function (r) { return r.url; });
+    var tabs = multi ? '<div class="tabs" role="tablist">' + g.map(function (m, k) {
+      return '<button type="button" role="tab" data-tab="' + esc(key) + '|' + k + '" aria-selected="' + (k === ti) + '">' + esc(srcName(m)) + '</button>';
+    }).join('') + '</div>' : '';
+    var cmp = multi ? '<div class="cmp"><b>매체별 핵심 한눈에 보기</b>' + g.map(function (m, k) {
+      return '<button type="button" data-tab="' + esc(key) + '|' + k + '"' + (k === ti ? ' class="on"' : '') + '><span>' + esc(srcName(m)) + '</span><span>' + esc(shortLine(m.points[0] || m.title)) + '</span></button>';
+    }).join('') + '</div>' : '';
+    return '<article class="card"><span class="num" style="background:' + c[1] + ';color:' + c[0] + '">' + pad(no) + '</span><div class="card-body">' +
+      '<div class="meta"><span class="pill" style="background:' + c[1] + ';color:' + c[0] + '">' + esc(cc.name) + '</span>' +
+      (multi ? '<span class="issue">이슈 · ' + g.length + '개 매체</span><span>' + B.dinfo(it.date).long + '</span>' : '<span>' + B.dinfo(it.date).long + ' · ' + esc(it.src) + '</span>') +
+      (rel.length ? '<span class="multi">' + (rel.length + 1) + '개 매체 보도</span>' : '') + '</div>' + tabs +
+      '<h3>' + nice(it.title) + '</h3><div class="pts">' + it.points.map(function (p) { return '<div><i style="background:' + c[0] + '"></i><span>' + nice(p) + '</span></div>'; }).join('') + '</div>' +
+      (rel.length ? '<div class="rel"><b>연관 기사 보기</b>' + rel.map(function (r) { return '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.src || r.url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]) + '</a>'; }).join('<span class="sep">·</span>') + '</div>' : '') + cmp +
+      '<div class="card-foot"><div class="tags">' + it.topics.map(function (t) { return '<button type="button" data-topic="' + esc(t) + '"># ' + esc(t) + '</button>'; }).join('') + '</div>' +
+      (it.url ? '<a class="src" href="' + esc(it.url) + '" target="_blank" rel="noopener">' + (multi ? esc(srcName(it)) + ' 원문 →' : '기사 원문 →') + '</a>' : '') + '</div></div></article>';
+  }
+
   function render() {
     var sc = scope();
     var list = sc.filter(function (it) { return (!S.cat || it.cat === S.cat) && (!S.topic || it.topics.indexOf(S.topic) >= 0); })
@@ -359,20 +397,15 @@ footer .wrap{padding:24px;display:flex;flex-wrap:wrap;justify-content:space-betw
     $('selCount').textContent = sc.length + '건';
     var filt = [S.cat ? CO(S.cat).name : null, S.topic ? '#' + S.topic : null, S.q.trim() ? '“' + S.q.trim() + '”' : null].filter(Boolean);
     $('heading').textContent = selLabel() + (filt.length ? ' · ' + filt.join(' · ') : '');
-    var pages = Math.max(1, Math.ceil(list.length / PER));
+    var groups = B.groupItems(list);
+    var pages = Math.max(1, Math.ceil(groups.length / PER));
     if (S.page > pages) S.page = pages;
-    var start = (S.page - 1) * PER, shown = list.slice(start, start + PER);
-    $('count').textContent = list.length > PER ? (start + 1) + '–' + (start + shown.length) + ' / ' + list.length + '건' : list.length + '건';
+    var start = (S.page - 1) * PER, shown = groups.slice(start, start + PER);
+    $('count').textContent = list.length + '건' + (groups.length < list.length ? ' · 이슈 묶음 포함 ' + groups.length + '개' : '') + (pages > 1 ? ' · ' + S.page + '/' + pages + '쪽' : '');
     $('fsum').textContent = selLabel() + (filt.length ? ' · ' + filt.join(' · ') : '');
     $('resetBtn').style.display = filt.length ? '' : 'none';
-    $('list').innerHTML = list.length ? shown.map(function (it, i) {
-      var cc = CO(it.cat), c = [cc.color, cc.soft];
-      return '<article class="card"><span class="num" style="background:' + c[1] + ';color:' + c[0] + '">' + pad(start + i + 1) + '</span><div class="card-body">' +
-        '<div class="meta"><span class="pill" style="background:' + c[1] + ';color:' + c[0] + '">' + esc(cc.name) + '</span><span>' + B.dinfo(it.date).long + ' · ' + esc(it.src) + '</span></div>' +
-        '<h3>' + nice(it.title) + '</h3><div class="pts">' + it.points.map(function (p) { return '<div><i style="background:' + c[0] + '"></i><span>' + nice(p) + '</span></div>'; }).join('') + '</div>' +
-        '<div class="card-foot"><div class="tags">' + it.topics.map(function (t) { return '<button type="button" data-topic="' + esc(t) + '"># ' + esc(t) + '</button>'; }).join('') + '</div>' +
-        (it.url ? '<a class="src" href="' + esc(it.url) + '" target="_blank" rel="noopener">기사 원문 →</a>' : '') + '</div></div></article>';
-    }).join('') : '<p class="empty">' + (S.dates.length ? '조건에 맞는 기사가 없어요.' : '달력에서 날짜를 골라 주세요.') + '</p>';
+    $('list').innerHTML = list.length ? shown.map(function (g, gi) { return cardHTML(g, start + gi + 1); }).join('') :
+      '<p class="empty">' + (S.dates.length ? '조건에 맞는 기사가 없어요.' : '달력에서 날짜를 골라 주세요.') + '</p>';
     var ph = '';
     if (pages > 1) {
       ph += '<button type="button" data-page="' + (S.page - 1) + '" aria-label="이전 페이지"' + (S.page === 1 ? ' disabled' : '') + '>‹</button>';
@@ -419,6 +452,7 @@ footer .wrap{padding:24px;display:flex;flex-wrap:wrap;justify-content:space-betw
     if (t.hasAttribute('data-go')) { moveSlide(+t.getAttribute('data-go')); startTimer(); return; }
     if (act === 'prev' || act === 'next') { moveSlide(S.idx + (act === 'next' ? 1 : -1)); startTimer(); return; }
     if (act === 'pm' || act === 'nm') { var v = ym(S.vy, S.vm) + (act === 'nm' ? 1 : -1) - 1; S.vy = Math.floor(v / 12); S.vm = v % 12 + 1; renderCal(); return; }
+    if (t.hasAttribute('data-tab')) { var tp2 = t.getAttribute('data-tab').split('|'); S.tab[tp2[0]] = +tp2[1]; render(); return; }
     if (t.hasAttribute('data-page')) { S.page = +t.getAttribute('data-page'); render(); document.querySelector('.list-head').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (act === 'ftoggle') { var open = $('aside').classList.toggle('open'); t.setAttribute('aria-expanded', open); return; }
     if (act === 'all') { S.dates = KEYS.slice(); S.idx = 0; S.page = 1; renderHero(); startTimer(); render(); return; }

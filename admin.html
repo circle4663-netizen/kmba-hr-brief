@@ -54,6 +54,16 @@ input[type=number],input[type=date],input[type=text],input[type=password],select
 .item-meta{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
 .tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;background:#FBF0DC;color:var(--warn)}
+.simbox{background:#FBF0DC;border:1px solid #F1D9A8;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:13px;color:#7A4A05;line-height:1.6}
+.simbox b{color:#5C3700}
+.simbox .opt{display:flex;gap:8px 18px;flex-wrap:wrap}
+.simbox label{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--ink);cursor:pointer}
+.simbox label span{font-weight:500;color:#7A4A05}
+.simbox input{width:16px;height:16px;accent-color:var(--crimson)}
+.item.merging{border-color:#F1D9A8;background:#FFFCF5}
+.grp{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#16181D;background:#F1EBFD;border-radius:8px;padding:8px 10px;cursor:pointer}
+.grp b{color:#6D28D9}.grp span{font-weight:500;color:#5B6270}.grp input{width:16px;height:16px;accent-color:#8B0029}
+.relchip{font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;background:#E3F4F1;color:#0F7B6C;margin-left:6px;white-space:nowrap}
 .stats{display:flex;flex-wrap:wrap;gap:8px}
 .stat{background:var(--bg);border-radius:10px;padding:10px 14px;font-size:13px;flex:1 1 140px}
 .stat b{display:block;font-size:18px}
@@ -236,6 +246,7 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
     if (!txt) { msg('parseMsg', '붙여 넣은 내용이 없어요.', 'warn'); return; }
     var r = B.parse(txt, +$('year').value || new Date().getFullYear()), have = ids();
     var CLp = B.cats(work); pending = r.items.map(function (it) { if (!CLp.some(function (c) { return c.id === it.cat; })) it.cat = CLp[0].id; it.id = B.makeId(it); it.dup = !!have[it.id]; return it; });
+    detectSimilar();
     if (!pending.length) { msg('parseMsg', '기사를 찾지 못했어요. ‘■’로 시작하는 제목 줄이 있는지 확인해 주세요.', 'warn'); $('previewSec').hidden = true; return; }
     var dates = pending.map(function (i) { return i.date; }).filter(function (d, i, a) { return d && a.indexOf(d) === i; });
     var newN = pending.filter(function (i) { return !i.dup; }).length;
@@ -245,18 +256,52 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
     $('previewSec').scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   $('clearRaw').onclick = function () { $('raw').value = ''; msg('parseMsg', ''); $('previewSec').hidden = true; pending = []; };
+  /* 이슈 묶음 감지
+     1) AI가 붙인 '#이슈:' 이름이 같은 기사끼리 → 기본 '묶기'
+     2) 이미 사이트에 있는 기사 / AI 표시가 없는 기사끼리 → 제목·요약 유사도로 찾고, 같은 날짜면 기본 '묶기' */
+  function hashKey(s) { var h = 0; for (var i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  function detectSimilar() {
+    var byName = {};
+    pending.forEach(function (it, i) { it.batchKey = null; it.sim = null; if (it.dup || !it.date || !it.issueName) return; var k = it.date + '|' + it.issueName; (byName[k] = byName[k] || []).push(i); });
+    Object.keys(byName).forEach(function (k) {
+      if (byName[k].length < 2) return;
+      byName[k].forEach(function (i) { var it = pending[i]; it.batchKey = 'i' + it.date.replace(/-/g, '') + '-' + hashKey(it.issueName); it.groupSize = byName[k].length; it.link = it.link !== false; });
+    });
+    pending.forEach(function (it, i) {
+      if (it.dup || !it.date) return;
+      var pool = work.items.map(function (w) { return { o: w, kind: 'site', ref: w.id }; });
+      if (!it.batchKey) pending.slice(0, i).forEach(function (p, j) { if (!p.dup && !p.batchKey) pool.push({ o: p, kind: 'pending', ref: j }); });
+      var best = null, bs = 0;
+      pool.forEach(function (c) { var sc = B.similarity(it, c.o); if (sc > bs) { bs = sc; best = c; } });
+      if (best && bs >= 0.22) {
+        it.sim = { kind: best.kind, ref: best.ref, title: best.o.title, src: best.o.src, date: best.o.date, score: bs };
+        it.simLink = best.o.date === it.date;
+      }
+    });
+  }
+  function relLabel(list) { return (list || []).map(function (r) { return r.src || (r.url || '').replace(/^https?:\/\/(www\.)?/, '').split('/')[0]; }).join(', '); }
   function renderPreview() {
     $('previewSec').hidden = false;
     $('preview').innerHTML = pending.map(function (it, i) {
-      return '<div class="item' + (it.dup ? ' dup' : '') + '"><div class="item-top"><span class="dot" style="background:' + B.catOf(B.cats(work), it.cat).color + '"></span>' +
+      var grp = it.batchKey ? '<label class="grp"><input type="checkbox" data-pi="' + i + '" data-f="link"' + (it.link ? ' checked' : '') + '> 같은 이슈로 묶기: <b>' + esc(it.issueName) + '</b> <span>(' + it.groupSize + '개 매체 · AI 판단)</span></label>' : '';
+      var simBox = '';
+      if (it.sim) {
+        var where = it.sim.kind === 'site' ? '이미 사이트에 있어요' : '이번에 함께 넣은 기사에 있어요';
+        simBox = '<div class="simbox"><div>⚠ 같은 이슈로 보이는 기사가 ' + where + ' (유사도 ' + Math.round(it.sim.score * 100) + '%)<br><b>' + esc(it.sim.title) + '</b> · ' + esc(it.sim.src || '') + ' · ' + B.dinfo(it.sim.date).long + '</div>' +
+          '<div class="opt"><label><input type="radio" name="m' + i + '" data-pi="' + i + '" data-f="simlink" value="1"' + (it.simLink ? ' checked' : '') + '> 같은 이슈로 묶기 <span>(헤드라인·요약은 매체별로 그대로, 사이트에선 탭으로)</span></label>' +
+          '<label><input type="radio" name="m' + i + '" data-pi="' + i + '" data-f="simlink" value="0"' + (it.simLink ? '' : ' checked') + '> 따로 올리기' + (it.sim.date !== it.date ? ' <span>(날짜가 달라 후속 보도로 봤어요)</span>' : '') + '</label></div></div>';
+      }
+      var rel = it.related && it.related.length ? ' <span class="relchip">+ 연관 기사 ' + it.related.length + '건 (' + esc(relLabel(it.related)) + ')</span>' : '';
+      return '<div class="item' + (it.dup ? ' dup' : '') + ((it.batchKey && it.link) || (it.sim && it.simLink) ? ' merging' : '') + '"><div class="item-top"><span class="dot" style="background:' + B.catOf(B.cats(work), it.cat).color + '"></span>' +
         catSelect(it.cat, 'data-pi="' + i + '" data-f="cat"') + '<input type="date" value="' + (it.date || '') + '" data-pi="' + i + '" data-f="date" aria-label="날짜">' +
-        (it.dup ? '<span class="tag">이미 있음</span>' : '') + '</div><div class="item-title">' + esc(it.title) + '</div>' +
+        (it.dup ? '<span class="tag">이미 있음</span>' : '') + '</div><div class="item-title">' + esc(it.title) + '</div>' + grp +
         '<ul class="item-pts">' + it.points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' +
         '<label class="field" style="flex:1 1 100%">주제 태그<input type="text" value="' + esc(it.topics.join(', ')) + '" data-pi="' + i + '" data-f="topics"></label>' +
-        '<div class="item-meta">' + esc(it.src || '매체 없음') + ' · ' + esc(it.url || '링크 없음') + '</div></div>';
+        '<div class="item-meta">' + esc(it.src || '매체 없음') + ' · ' + esc(it.url || '링크 없음') + rel + '</div>' + simBox + '</div>';
     }).join('');
-    var n = pending.filter(function (i) { return !i.dup; }).length;
-    $('addBtn').disabled = !n; $('addInfo').textContent = n ? '새 기사 ' + n + '건' : '추가할 새 기사가 없어요.';
+    var p = plan();
+    $('addBtn').disabled = !p.items.length;
+    $('addInfo').textContent = p.items.length ? '새 기사 ' + p.items.length + '건' + (p.groups ? ' · 이슈 묶음 ' + p.groups + '개' : '') : '추가할 새 기사가 없어요.';
   }
   $('preview').addEventListener('change', function (e) {
     var el = e.target, i = el.getAttribute('data-pi'), f = el.getAttribute('data-f'); if (i == null) return;
@@ -264,14 +309,40 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
     if (f === 'cat') it.cat = el.value;
     if (f === 'date') it.date = el.value;
     if (f === 'topics') it.topics = el.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    if (f === 'link') it.link = el.checked;
+    if (f === 'simlink') it.simLink = el.value === '1';
+    if (f === 'date') detectSimilar();
     if (f !== 'topics') renderPreview();
   });
 
   /* ---------- 2. 추가 ---------- */
-  function newItems() {
-    return pending.filter(function (it) { return !it.dup && it.date; }).map(function (it) {
-      return { id: B.makeId(it), date: it.date, title: it.title, points: it.points, src: it.src, url: it.url, cat: it.cat, topics: it.topics };
+  /* 묶음 계산: 기사는 모두 따로 저장하고, 같은 이슈끼리 같은 issue 키를 줌 */
+  function plan() {
+    var keyOf = {}, alias = {}, siteLinks = [];
+    function res(k) { while (alias[k]) k = alias[k]; return k; }
+    function join(i, k) { if (keyOf[i] && res(keyOf[i]) !== res(k)) alias[res(keyOf[i])] = res(k); else if (!keyOf[i]) keyOf[i] = k; }
+    pending.forEach(function (it, i) { if (!it.dup && it.date && it.batchKey && it.link) keyOf[i] = it.batchKey; });
+    pending.forEach(function (it, i) {
+      if (it.dup || !it.date || !it.sim || !it.simLink) return;
+      if (it.sim.kind === 'pending') { var j = it.sim.ref; if (!keyOf[j]) keyOf[j] = 'p' + B.makeId(pending[j]); join(i, keyOf[j]); }
+      else { var ex = work.items.filter(function (x) { return x.id === it.sim.ref; })[0]; if (!ex) return; var sk = ex.issue || ('s' + ex.id); join(i, sk); siteLinks.push({ id: ex.id, key: sk }); }
     });
+    var items = [], size = {};
+    pending.forEach(function (it, i) {
+      if (it.dup || !it.date) return;
+      var o = { id: B.makeId(it), date: it.date, title: it.title, points: it.points, src: it.src, url: it.url, cat: it.cat, topics: it.topics };
+      if (it.related && it.related.length) o.related = it.related;
+      if (keyOf[i]) { o.issue = res(keyOf[i]); size[o.issue] = (size[o.issue] || 0) + 1; }
+      items.push(o);
+    });
+    siteLinks.forEach(function (l) { l.key = res(l.key); size[l.key] = (size[l.key] || 0) + 1; });
+    items.forEach(function (o) { if (o.issue && size[o.issue] < 2) delete o.issue; });
+    return { items: items, siteLinks: siteLinks, groups: Object.keys(size).filter(function (k) { return size[k] >= 2; }).length };
+  }
+  function mergeInto(data, siteLinks) {
+    var n = 0;
+    siteLinks.forEach(function (l) { var t = data.items.filter(function (x) { return x.id === l.id; })[0]; if (t) { if (!t.issue) t.issue = l.key; n++; } });
+    return n;
   }
   function addInto(data, items) {
     var have = {}; data.items.forEach(function (i) { have[i.id] = 1; });
@@ -280,20 +351,21 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
   }
   function afterAdd() { $('raw').value = ''; pending = []; $('previewSec').hidden = true; }
   $('addBtn').onclick = function () {
-    var items = newItems(), added = 0;
+    var p = plan(), items = p.items, added = 0, linked = 0;
     if (!items.length) return;
+    var label = '브리프 추가: ' + items.map(function (i) { return i.date; }).filter(function (d, i, a) { return a.indexOf(d) === i; }).join(', ') + ' (' + items.length + '건' + (p.groups ? ', 이슈 묶음 ' + p.groups + '개' : '') + ')';
+    var summary = function () { return '기사 ' + added + '건을 추가했어요.' + (p.groups ? ' 이슈 묶음 ' + p.groups + '개' + (linked ? '(지난 기사 ' + linked + '건과 연결 포함)' : '') + '로 정리했어요.' : ''); };
     if (ghOn()) {
       $('addBtn').disabled = true; msg('parseMsg', '사이트에 올리는 중이에요…', 'warn');
-      publish(function (d) { added = addInto(d, items); return d; }, '브리프 추가: ' + items.map(function (i) { return i.date; }).filter(function (d, i, a) { return a.indexOf(d) === i; }).join(', ') + ' (' + items.length + '건)')
-        .then(function (res) { afterAdd(); msg('parseMsg', doneMsg(res, '기사 ' + added + '건을 사이트에 추가했어요.'), 'ok'); })
+      publish(function (d) { added = addInto(d, items); linked = mergeInto(d, p.siteLinks); return d; }, label)
+        .then(function (res) { afterAdd(); msg('parseMsg', doneMsg(res, summary()), 'ok'); })
         .catch(function (e) { $('addBtn').disabled = false; msg('parseMsg', ghErr(e), 'bad'); });
     } else {
-      added = addInto(work, items); sortItems(); work.updated = today(); saveWork(); afterAdd(); renderWork();
-      msg('parseMsg', '작업본에 ' + added + '건을 추가했어요. 자동 반영이 꺼져 있어서 사이트에는 아직 안 보여요. 0단계에서 자동 반영을 켜거나, 4단계에서 data.js를 내려받아 GitHub에 직접 올려 주세요.', 'warn');
+      added = addInto(work, items); linked = mergeInto(work, p.siteLinks); sortItems(); work.updated = today(); saveWork(); afterAdd(); renderWork();
+      msg('parseMsg', '작업본에 반영했어요. ' + summary() + ' 자동 반영이 꺼져 있어서 사이트에는 아직 안 보여요.', 'warn');
     }
   };
 
-  /* ---------- 3. 관리 ---------- */
   function renderWork() {
     var dates = work.items.map(function (i) { return i.date; }).filter(function (d, i, a) { return a.indexOf(d) === i; }).sort().reverse();
     $('stats').innerHTML = '<div class="stat">전체 기사<b>' + work.items.length + '건</b></div><div class="stat">브리프 날짜<b>' + dates.length + '일</b></div>' +
@@ -306,7 +378,7 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
     $('fCount').textContent = rows.length + '건 표시';
     $('tbody').innerHTML = rows.map(function (it) {
       return '<tr><td style="white-space:nowrap">' + it.date.slice(5).replace('-', '/') + '</td><td>' + catSelect(it.cat, 'data-id="' + it.id + '" data-f="cat"') + '</td>' +
-        '<td style="min-width:240px">' + esc(it.title) + '<div class="item-meta">' + esc(it.src) + '</div></td>' +
+        '<td style="min-width:240px">' + esc(it.title) + '<div class="item-meta">' + esc(it.src) + (it.related && it.related.length ? ' · 연관 기사 ' + it.related.length + '건 (' + esc(relLabel(it.related)) + ')' : '') + (it.issue ? ' · <span class="relchip" style="margin:0">이슈 묶음</span>' : '') + '</div></td>' +
         '<td style="min-width:190px"><input type="text" value="' + esc(it.topics.join(', ')) + '" data-id="' + it.id + '" data-f="topics" aria-label="주제 태그"></td>' +
         '<td><button class="del" type="button" data-del="' + it.id + '">삭제</button></td></tr>';
     }).join('');
@@ -419,7 +491,7 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
   $('copyRaw').onclick = function () {
     var t = $('raw').value.trim();
     if (!t) { msg('parseMsg', '복사할 브리프가 없어요.', 'warn'); return; }
-    copyText(t, $('copyRaw'));
+    copyText(B.stripIssue(t), $('copyRaw'));
   };
 
   $('ogBtn').onclick = function () {

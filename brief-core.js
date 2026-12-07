@@ -81,16 +81,23 @@
       }
       if (/^■/.test(line)) {
         push();
-        cur = { date: date, title: line.replace(/^■\s*/, ''), points: [], src: '', url: '' };
+        cur = { date: date, title: line.replace(/^■\s*/, ''), points: [], src: '', url: '', related: [] };
         if (!date) warnings.push((ln + 1) + '번째 줄: 날짜 줄(📌 MM/DD ...)보다 기사가 먼저 나왔어요.');
         return;
       }
       if (!cur) return;
+      var im = line.match(/^이슈\s*[:：]\s*(.+)$/);
+      if (im && !cur.points.length) { cur.issueName = im[1].trim(); return; }
       if (/^[º°•·\-ㆍ]/.test(line)) { cur.points.push(line.replace(/^[º°•·\-ㆍ]\s*/, '')); return; }
       var sm = line.match(/^\*?\s*\(([^)]+)\)\s*\(?\s*(https?:\/\/[^\s)]+)/);
-      if (sm) { cur.src = sm[1].trim(); cur.url = cleanUrl(sm[2]); return; }
+      if (sm) {
+        var s1 = sm[1].trim(), u1 = cleanUrl(sm[2]);
+        if (!cur.url) { cur.src = s1; cur.url = u1; }
+        else if (u1 !== cur.url && !cur.related.some(function (r) { return r.url === u1; })) cur.related.push({ src: s1, url: u1 }); /* 출처 줄이 여러 개 → 같은 내용 다른 매체 */
+        return;
+      }
       var um = line.match(/(https?:\/\/[^\s)]+)/);
-      if (um) { cur.url = cleanUrl(um[1]); return; }
+      if (um) { var u2 = cleanUrl(um[1]); if (!cur.url) cur.url = u2; else if (u2 !== cur.url) cur.related.push({ src: '', url: u2 }); return; }
       if (cur.points.length) cur.points[cur.points.length - 1] += ' ' + line; else cur.title += ' ' + line;
     });
     push();
@@ -103,6 +110,50 @@
     return { items: out, warnings: warnings };
   }
 
+  /* 비슷한 기사 찾기: 제목·첫 요약의 글자 2개 묶음(bigram) 겹침 정도 */
+  function grams(t) {
+    var s = String(t || '').replace(/^\[[^\]]*\]/, '').replace(/[^0-9A-Za-z가-힣]/g, '').toLowerCase(), m = {};
+    for (var i = 0; i < s.length - 1; i++) m[s.substr(i, 2)] = 1;
+    return m;
+  }
+  function jac(a, b) {
+    var ka = Object.keys(a), kb = Object.keys(b), inter = 0;
+    if (!ka.length || !kb.length) return 0;
+    ka.forEach(function (k) { if (b[k]) inter++; });
+    return inter / (ka.length + kb.length - inter);
+  }
+  function similarity(x, y) {
+    var t = jac(grams(x.title), grams(y.title));
+    var p = jac(grams((x.points || []).join(' ')), grams((y.points || []).join(' ')));
+    return Math.max(t, p * 1.1, (t + p) / 2 + 0.05);
+  }
+  function findSimilar(item, pool, min) {
+    var best = null, bs = 0;
+    pool.forEach(function (o) { if (o === item || o.id === item.id) return; var sc = similarity(item, o); if (sc > bs) { bs = sc; best = o; } });
+    return bs >= (min || 0.22) ? { item: best, score: bs } : null;
+  }
+  function addRelated(target, src) {
+    target.related = target.related || [];
+    [{ src: src.src, url: src.url }].concat(src.related || []).forEach(function (r) {
+      if (!r.url || r.url === target.url || target.related.some(function (x) { return x.url === r.url; })) return;
+      target.related.push({ src: r.src || '', url: r.url });
+    });
+    return target;
+  }
+
+  /* 카톡 발송용: AI가 붙인 #이슈 줄은 빼고 원래 브리프 양식만 남김 */
+  function stripIssue(text) { return String(text).split('\n').filter(function (l) { return !/^\s*#?\s*이슈\s*[:：]/.test(l); }).join('\n'); }
+  /* 화면용: 같은 issue 키끼리 묶음(목록 순서 유지) */
+  function groupItems(list) {
+    var out = [], at = {};
+    list.forEach(function (it) {
+      var k = it.issue;
+      if (k && at[k] != null) { out[at[k]].push(it); return; }
+      if (k) at[k] = out.length;
+      out.push([it]);
+    });
+    return out;
+  }
   function makeId(it) {
     var s = it.date + '|' + it.title, h = 0;
     for (var i = 0; i < s.length; i++) { h = ((h << 5) - h + s.charCodeAt(i)) | 0; }
@@ -152,6 +203,11 @@
       '- 출처 줄은 *(신문명) (https://링크) [기사] 형식으로 쓰고, 신문명과 링크는 원문에 있는 것만 써줘. 링크를 모르면 (링크 없음)이라고 써줘.',
       '- 기사와 기사 사이는 빈 줄 하나로 구분해줘.',
       '- HR 담당자에게 중요한 순서로 나열해줘.',
+      '- 같은 이슈를 여러 매체가 다뤄도 헤드라인이나 핵심 메시지가 다르면 합치지 말고 매체별로 각각 정리해줘. 내용이 사실상 똑같은 기사(같은 기사를 받아쓴 경우)만 더 충실한 것 하나로 남겨줘.',
+      '- 같은 이슈를 다룬 기사가 2개 이상이면, 그 기사들의 헤드라인 바로 다음 줄에 "#이슈: 이슈 이름"을 똑같이 적어줘. 이슈 이름은 10~20자로 짧게. 혼자인 기사에는 이 줄을 쓰지 마.',
+      '  예) ■직원 400명 심야 호출…"긴급성 없다면 직장 괴롭힘"',
+      '      #이슈: DL그룹 심야 호출 논란',
+      '      º 세줄요약 …',
       '',
       '[기사 원문]',
       articles.trim()
@@ -290,5 +346,5 @@
   var GH = { KEY: GKEY, cfg: ghCfg, on: ghOn, api: ghApi, err: ghErr, fetchRemote: fetchRemote, publish: publish, updateOg: updateOg, byDate: byDate, parseDataJs: parseDataJs };
 
   root.Brief = { CATS: CATS, buildPrompt: buildPrompt, drawCard: drawCard, cats: cats, catOf: catOf, soft: soft, GH: GH, COLORS: COLORS, parse: parse, classify: classify, topicsOf: topicsOf, makeId: makeId,
-    dinfo: dinfo, DOW: DOW, nice: nice, esc: esc, cleanUrl: cleanUrl };
+    dinfo: dinfo, stripIssue: stripIssue, groupItems: groupItems, similarity: similarity, findSimilar: findSimilar, addRelated: addRelated, DOW: DOW, nice: nice, esc: esc, cleanUrl: cleanUrl };
 })(typeof window !== 'undefined' ? window : globalThis);
