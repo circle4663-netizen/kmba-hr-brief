@@ -628,7 +628,7 @@ window.BRIEF_DATA = {
    ],
    "src": "",
    "url": "https://www.yna.co.kr/view/AKR20261129050400063",
-   "cat": "HR 정책/제도",
+   "cat": "사건/사고",
    "topics": [
     "노사관계"
    ]
