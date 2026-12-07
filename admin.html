@@ -63,6 +63,7 @@ input[type=number],input[type=date],input[type=text],input[type=password],select
 .item.merging{border-color:#F1D9A8;background:#FFFCF5}
 .grp{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#16181D;background:#F1EBFD;border-radius:8px;padding:8px 10px;cursor:pointer}
 .grp b{color:#6D28D9}.grp span{font-weight:500;color:#5B6270}.grp input{width:16px;height:16px;accent-color:#8B0029}
+.relsum{margin-top:10px;padding:12px;border-radius:8px;background:#FFF8E6;border:1px solid #F0D9A0;font-size:13px;line-height:1.6;display:flex;flex-direction:column;gap:8px}.relsum textarea{width:100%;font:inherit;font-size:12px;padding:8px;border:1px solid #DDD;border-radius:6px;box-sizing:border-box}
 .rellist{margin:6px 0 0;padding-left:16px;font-size:12px;color:#3A3F48;line-height:1.6}.rellist b{color:#0F7B6C;margin-right:4px}.rellist span{color:#9AA0AB}
 .relchip{font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;background:#E3F4F1;color:#0F7B6C;margin-left:6px;white-space:nowrap}
 .stats{display:flex;flex-wrap:wrap;gap:8px}
@@ -315,19 +316,50 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
           '<div class="opt"><label><input type="radio" name="m' + i + '" data-pi="' + i + '" data-f="simlink" value="1"' + (it.simLink ? ' checked' : '') + '> 같은 이슈로 묶기 <span>(헤드라인·요약은 매체별로 그대로, 사이트에선 탭으로)</span></label>' +
           '<label><input type="radio" name="m' + i + '" data-pi="' + i + '" data-f="simlink" value="0"' + (it.simLink ? '' : ' checked') + '> 따로 올리기' + (it.sim.date !== it.date ? ' <span>(날짜가 달라 후속 보도로 봤어요)</span>' : '') + '</label></div></div>';
       }
-      var rel = it.related && it.related.length ? ' <span class="relchip">+ 연관 기사 ' + it.related.length + '건 (' + esc(relLabel(it.related)) + ')</span>' +
-        '<ul class="rellist">' + it.related.map(function (r) { return '<li><b>' + esc(r.src || '매체') + '</b> ' + (r.title ? esc(r.title) : '<span>' + (metaBusy ? '헤드라인 가져오는 중…' : '헤드라인 없음 (링크만 표시)') + '</span>') + '</li>'; }).join('') + '</ul>' : '';
+      var rel = it.related && it.related.length && !it.dup ? '<div class="relsum"><div><b>⚠ 링크만 있는 매체 ' + it.related.length + '곳 (' + esc(relLabel(it.related)) + ')</b> — 이대로 올리면 요약 없이 링크만 보여요. 매체별로 요약해서 탭마다 따로 보이게 하세요.</div>' +
+        '<div class="row"><button class="btn" type="button" data-relprompt="' + i + '">① 매체별 요약 요청문 복사</button>' +
+        (aiReady && ghOn() ? '<button class="btn primary" type="button" data-relai="' + i + '">AI로 바로 요약</button>' : '') + '</div>' +
+        '<textarea rows="5" data-relin="' + i + '" placeholder="② Claude 채팅에 붙여 넣고 나온 결과를 여기에 붙여 넣으세요"></textarea>' +
+        '<div class="row"><button class="btn primary" type="button" data-relapply="' + i + '">③ 매체별 요약 넣기</button></div></div>' : '';
       return '<div class="item' + (it.dup ? ' dup' : '') + ((it.batchKey && it.link) || (it.sim && it.simLink) ? ' merging' : '') + '"><div class="item-top"><span class="dot" style="background:' + B.catOf(B.cats(work), it.cat).color + '"></span>' +
         catSelect(it.cat, 'data-pi="' + i + '" data-f="cat"') + '<input type="date" value="' + (it.date || '') + '" data-pi="' + i + '" data-f="date" aria-label="날짜">' +
         (it.dup ? '<span class="tag">이미 있음</span>' : '') + '</div><div class="item-title">' + esc(it.title) + '</div>' + grp +
         '<ul class="item-pts">' + it.points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' +
         '<label class="field" style="flex:1 1 100%">주제 태그<input type="text" value="' + esc(it.topics.join(', ')) + '" data-pi="' + i + '" data-f="topics"></label>' +
-        '<div class="item-meta">' + esc(it.src || '매체 없음') + ' · ' + esc(it.url || '링크 없음') + rel + '</div>' + simBox + '</div>';
+        '<div class="item-meta">' + esc(it.src || '매체 없음') + ' · ' + esc(it.url || '링크 없음') + '</div>' + rel + simBox + '</div>';
     }).join('');
     var p = plan();
     $('addBtn').disabled = !p.items.length || metaBusy;
     $('addInfo').textContent = p.items.length ? '새 기사 ' + p.items.length + '건' + (p.groups ? ' · 이슈 묶음 ' + p.groups + '개' : '') : '추가할 새 기사가 없어요.';
   }
+  /* 링크만 있는 연관 기사 → 매체별 요약으로 바꿔 넣기 */
+  function relIssue(it) { return it.issueName || it.title.replace(/["“”'‘’]/g, '').split(/[…·,]/)[0].trim().slice(0, 20); }
+  function applyRel(i, text) {
+    var it = pending[i], name = relIssue(it);
+    if (!/📌/.test(text)) text = '📌' + it.date.slice(5, 7) + '/' + it.date.slice(8, 10) + ' KMBA PEOPLE HR Issue Brief\n' + text;
+    var r = B.parse(text, +it.date.slice(0, 4)), CLp = B.cats(work), have = ids();
+    var add = r.items.filter(function (n) { return n.url !== it.url; });
+    if (!add.length) { msg('metaMsg', '붙여 넣은 내용에서 기사를 찾지 못했어요. ‘■’ 헤드라인 줄이 있는지 확인해 주세요.', 'warn'); return; }
+    var got = {};
+    add.forEach(function (n) { n.date = it.date; n.cat = it.cat; if (!CLp.some(function (c) { return c.id === n.cat; })) n.cat = CLp[0].id; n.issueName = name; n.link = true; n.id = B.makeId(n); n.dup = !!have[n.id]; got[n.url] = 1; delete n.related; });
+    it.issueName = name; it.link = true;
+    it.related = (it.related || []).filter(function (x) { return !got[x.url]; });
+    pending.splice.apply(pending, [i + 1, 0].concat(add));
+    detectSimilar(); renderPreview();
+    msg('metaMsg', add.length + '개 매체 요약을 넣었어요. 사이트에선 "' + esc(name) + '" 이슈로 묶여 매체별 탭에 각각 보여요.', 'ok');
+  }
+  $('preview').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var i;
+    if ((i = b.getAttribute('data-relprompt')) != null) { var it = pending[+i]; copyText(B.relPrompt(it, it.related, relIssue(it)), b, '복사했어요 · Claude에 붙여 넣으세요'); }
+    if ((i = b.getAttribute('data-relapply')) != null) { var t = document.querySelector('[data-relin="' + i + '"]').value.trim(); if (t) applyRel(+i, t); }
+    if ((i = b.getAttribute('data-relai')) != null) {
+      var it2 = pending[+i]; b.disabled = true; msg('metaMsg', 'AI가 매체별 기사를 읽고 요약하는 중이에요…', 'warn');
+      fetch('/api/summarize', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + gh.token }, body: JSON.stringify({ prompt: B.relPrompt(it2, it2.related, relIssue(it2)) }) })
+        .then(function (r) { return r.json(); }).then(function (j) { if (j.text) applyRel(+i, j.text); else { b.disabled = false; msg('metaMsg', 'AI 요약에 실패했어요. ① 요청문 복사로 해 주세요.', 'bad'); } })
+        .catch(function () { b.disabled = false; msg('metaMsg', 'AI 요약에 실패했어요. ① 요청문 복사로 해 주세요.', 'bad'); });
+    }
+  });
   $('preview').addEventListener('change', function (e) {
     var el = e.target, i = el.getAttribute('data-pi'), f = el.getAttribute('data-f'); if (i == null) return;
     var it = pending[+i];

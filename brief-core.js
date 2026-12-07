@@ -89,6 +89,14 @@
       var im = line.match(/^이슈\s*[:：]\s*(.+)$/);
       if (im && !cur.points.length) { cur.issueName = im[1].trim(); return; }
       if (/^[º°•·\-ㆍ]/.test(line)) { cur.points.push(line.replace(/^[º°•·\-ㆍ]\s*/, '')); return; }
+      /* 추가 매체 줄:  * 매일경제 : https://… [기사]  (콜론 형식) → 연관 기사 */
+      var am = line.match(/^\*\s*([^:：()\s][^:：()]*?)\s*[:：]\s*\(?\s*(https?:\/\/[^\s)]+)/);
+      if (am) {
+        var as = am[1].trim(), au = cleanUrl(am[2]);
+        if (!cur.url) { cur.src = as; cur.url = au; }
+        else if (au !== cur.url && !cur.related.some(function (r) { return r.url === au; })) cur.related.push({ src: as, url: au });
+        return;
+      }
       var sm = line.match(/^\*?\s*\(([^)]+)\)\s*\(?\s*(https?:\/\/[^\s)]+)/);
       if (sm) {
         var s1 = sm[1].trim(), u1 = cleanUrl(sm[2]);
@@ -203,7 +211,7 @@
       '- 출처 줄은 *(신문명) (https://링크) [기사] 형식으로 쓰고, 신문명과 링크는 원문에 있는 것만 써줘. 링크를 모르면 (링크 없음)이라고 써줘.',
       '- 기사와 기사 사이는 빈 줄 하나로 구분해줘.',
       '- HR 담당자에게 중요한 순서로 나열해줘.',
-      '- 같은 이슈를 여러 매체가 다뤄도 헤드라인이나 핵심 메시지가 다르면 합치지 말고 매체별로 각각 정리해줘. 내용이 사실상 똑같은 기사(같은 기사를 받아쓴 경우)만 더 충실한 것 하나로 남겨줘.',
+      '- 같은 이슈를 여러 매체가 다뤘으면 합치지 말고 매체(기사)마다 각각 헤드라인·세줄요약·출처를 따로 정리해줘. 같은 매체의 같은 기사가 두 번 들어온 경우만 하나로 남겨줘.',
       '- 같은 이슈를 다룬 기사가 2개 이상이면, 그 기사들의 헤드라인 바로 다음 줄에 "#이슈: 이슈 이름"을 똑같이 적어줘. 이슈 이름은 10~20자로 짧게. 혼자인 기사에는 이 줄을 쓰지 마.',
       '  예) ■직원 400명 심야 호출…"긴급성 없다면 직장 괴롭힘"',
       '      #이슈: DL그룹 심야 호출 논란',
@@ -211,6 +219,36 @@
       '',
       '[기사 원문]',
       articles.trim()
+    ].join('\n');
+  }
+
+  /* 링크만 붙은 연관 기사를 매체별로 요약해 달라는 요청문 */
+  function relPrompt(it, rels, issueName) {
+    var md = String(it.date || '').slice(5, 7) + '/' + String(it.date || '').slice(8, 10);
+    return [
+      '아래 링크의 기사들을 각각 읽고, 기사마다 따로 아래 양식으로 정리해줘. 같은 이슈를 다룬 기사들이라 매체별 헤드라인·핵심 메시지 차이가 드러나게 요약해줘.',
+      '요약할 때는 기사내용을 최대한 그대로 인용해서 요약해줘 서술형개조식으로',
+      '',
+      '[양식]',
+      '■기사 헤드라인',
+      '#이슈: ' + issueName,
+      'º 세줄요약',
+      'º 세줄요약',
+      'º 세줄요약',
+      '*(출처신문명) 링크 [기사]',
+      '',
+      '[지켜야 할 것]',
+      '- 첫 줄은 정확히 "📌' + md + ' KMBA PEOPLE HR Issue Brief" 로 써줘.',
+      '- 인사말, 설명, 마크다운(**, #제목, 코드블록)은 쓰지 말고 양식 텍스트만 출력해줘.',
+      '- 헤드라인은 기사 원래 제목을 그대로, 헤드라인 바로 다음 줄에 "#이슈: ' + issueName + '"을 꼭 똑같이 적어줘.',
+      '- 요약은 기사마다 정확히 3줄, 각 줄은 "º "로 시작하고 "~함", "~임", "~됨" 같은 개조식으로 끝내줘.',
+      '- 출처 줄의 신문명과 링크는 아래 목록 그대로 써줘. 기사 사이는 빈 줄 하나.',
+      '',
+      '[참고: 이미 정리된 대표 기사]',
+      '■' + it.title, it.points.map(function (p) { return 'º ' + p; }).join('\n'), '*(' + (it.src || '') + ') ' + (it.url || ''),
+      '',
+      '[요약할 기사 링크]',
+      rels.map(function (r) { return '*(' + (r.src || '매체') + ') ' + r.url; }).join('\n')
     ].join('\n');
   }
 
@@ -345,6 +383,6 @@
   }
   var GH = { KEY: GKEY, cfg: ghCfg, on: ghOn, api: ghApi, err: ghErr, fetchRemote: fetchRemote, publish: publish, updateOg: updateOg, byDate: byDate, parseDataJs: parseDataJs };
 
-  root.Brief = { CATS: CATS, buildPrompt: buildPrompt, drawCard: drawCard, cats: cats, catOf: catOf, soft: soft, GH: GH, COLORS: COLORS, parse: parse, classify: classify, topicsOf: topicsOf, makeId: makeId,
+  root.Brief = { CATS: CATS, buildPrompt: buildPrompt, relPrompt: relPrompt, drawCard: drawCard, cats: cats, catOf: catOf, soft: soft, GH: GH, COLORS: COLORS, parse: parse, classify: classify, topicsOf: topicsOf, makeId: makeId,
     dinfo: dinfo, stripIssue: stripIssue, groupItems: groupItems, similarity: similarity, findSimilar: findSimilar, addRelated: addRelated, DOW: DOW, nice: nice, esc: esc, cleanUrl: cleanUrl };
 })(typeof window !== 'undefined' ? window : globalThis);
