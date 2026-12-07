@@ -70,7 +70,7 @@
     var lines = text.replace(/\r/g, '').split('\n'), out = [], date = null, cur = null, warnings = [];
     function push() { if (cur) { out.push(cur); cur = null; } }
     lines.forEach(function (raw, ln) {
-      var line = raw.trim();
+      var line = raw.replace(/\*\*/g, '').replace(/^#+\s*/, '').replace(/^```.*$/, '').trim();
       if (!line) return;
       var dm = line.match(/(\d{1,2})\s*[\/.]\s*(\d{1,2}).*Issue\s*Brief/i) || line.match(/^📌\s*(\d{1,2})\s*[\/.]\s*(\d{1,2})/);
       if (dm) {
@@ -126,6 +126,38 @@
     }).join('');
   }
 
-  root.Brief = { CATS: CATS, COLORS: COLORS, parse: parse, classify: classify, topicsOf: topicsOf, makeId: makeId,
+  /* 기사 원문 → 브리프 양식 요약 지시문 (관리자 페이지 '원문으로 만들기'에서 사용) */
+  function buildPrompt(mmdd, articles) {
+    return [
+      '[제목 양식] 📌' + mmdd + ' KMBA PEOPLE HR Issue Brief',
+      '오늘자 hr 이슈브리핑에 나갈 기사들이야.',
+      '',
+      '중요도/시의성/관련성 기준으로 나열해주고 아래 양식으로 정리해줘',
+      '요약할 때는 기사내용을 최대한 그대로 인용해서 요약해줘 서술형개조식으로',
+      '중복된 기사가 있을 경우 내용이 더 충실하고 최신것으로 하나만 선택',
+      '내용이 다르다면 두개다 채택 해줘',
+      '',
+      '[양식]',
+      '■기사 헤드라인',
+      'º 세줄요약',
+      'º 세줄요약',
+      'º 세줄요약',
+      '*(출처신문명) 링크 [기사]',
+      '',
+      '[지켜야 할 것]',
+      '- 첫 줄은 정확히 "📌' + mmdd + ' KMBA PEOPLE HR Issue Brief" 로 쓰고, 그 아래에 기사들을 양식대로 이어서 써줘.',
+      '- 인사말, 설명, 마크다운(**, #, 코드블록)은 쓰지 말고 양식 텍스트만 출력해줘.',
+      '- 헤드라인은 기사 원래 제목을 그대로 써줘.',
+      '- 요약은 기사마다 정확히 3줄, 각 줄은 "º "로 시작하고 "~함", "~임", "~됨" 같은 개조식으로 끝내줘.',
+      '- 출처 줄은 *(신문명) (https://링크) [기사] 형식으로 쓰고, 신문명과 링크는 원문에 있는 것만 써줘. 링크를 모르면 (링크 없음)이라고 써줘.',
+      '- 기사와 기사 사이는 빈 줄 하나로 구분해줘.',
+      '- HR 담당자에게 중요한 순서로 나열해줘.',
+      '',
+      '[기사 원문]',
+      articles.trim()
+    ].join('\n');
+  }
+
+  root.Brief = { CATS: CATS, buildPrompt: buildPrompt, COLORS: COLORS, parse: parse, classify: classify, topicsOf: topicsOf, makeId: makeId,
     dinfo: dinfo, DOW: DOW, nice: nice, esc: esc, cleanUrl: cleanUrl };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -98,28 +98,42 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
 <div id="ghMsg"></div>
 </details>
 
+<section id="aiSec">
+<h2><span class="n">1</span>기사 원문으로 브리프 만들기 <span style="font-size:13px;font-weight:500;color:var(--muted)">(브리프가 이미 있으면 건너뛰고 2단계로)</span></h2>
+<p class="desc">오늘 브리프에 넣을 기사들을 아래에 붙여 넣으세요. 기사마다 <b>제목·본문·매체명·링크</b>를 함께 넣으면 가장 정확해요. 기사와 기사 사이는 빈 줄이나 <code>---</code>로 나눠 주세요. <span id="aiLinkHint"></span></p>
+<textarea id="articles" placeholder="[기사 1]&#10;제목: ...&#10;매체: 한국경제&#10;링크: https://...&#10;본문: ...&#10;&#10;---&#10;&#10;[기사 2]&#10;..."></textarea>
+<div class="row">
+<label class="field" style="flex:0 0 170px">브리프 날짜<input type="date" id="briefDate"></label>
+<button class="btn primary" type="button" id="aiBtn" style="align-self:flex-end">AI로 요약해서 브리프 만들기</button>
+<button class="btn" type="button" id="promptBtn" style="align-self:flex-end">Claude에 붙여 넣을 요청문 복사</button>
+</div>
+<div id="aiMsg"></div>
+</section>
+
 <section>
-<h2><span class="n">1</span>브리프 원문 붙여 넣기</h2>
-<p class="desc">받은 브리프를 그대로 붙여 넣으세요. 여러 날짜를 한 번에 넣어도 돼요.</p>
+<h2><span class="n">2</span>브리프 붙여 넣기 · 확인</h2>
+<p class="desc">완성된 브리프를 그대로 붙여 넣으세요. 1단계에서 만든 브리프는 여기에 자동으로 들어가요. 여러 날짜를 한 번에 넣어도 돼요.</p>
 <textarea id="raw" placeholder="📌 12/05 KMBA PEOPLE HR Issue Brief&#10;&#10;■ 기사 제목&#10;º 요약 1&#10;º 요약 2&#10;&#10;*(매체명) (https://...) [기사]"></textarea>
 <div class="row">
 <label class="field" style="flex:0 0 110px">기준 연도<input type="number" id="year" min="2020" max="2100"></label>
 <button class="btn primary" type="button" id="parseBtn" style="align-self:flex-end">정리하기</button>
+<button class="btn" type="button" id="copyRaw" style="align-self:flex-end">브리프 텍스트 복사 (카톡 발송용)</button>
 <button class="btn ghost" type="button" id="clearRaw" style="align-self:flex-end">지우기</button>
 </div>
 <div id="parseMsg"></div>
 </section>
 
 <section id="previewSec" hidden>
-<h2><span class="n">2</span>자동 정리 결과 확인</h2>
+<h2><span class="n">3</span>자동 정리 결과 확인</h2>
 <p class="desc">카테고리와 주제 태그는 자동으로 붙였어요. 틀린 부분만 고쳐 주세요(주제는 쉼표로 구분). 이미 들어 있는 기사는 흐리게 표시되고 추가되지 않아요.</p>
 <div id="preview" style="display:flex;flex-direction:column;gap:10px"></div>
 <div class="row"><button class="btn primary" type="button" id="addBtn">사이트에 추가하기</button><span id="addInfo" class="desc"></span></div>
 </section>
 
 <section>
-<h2><span class="n">3</span>올라간 기사 관리</h2>
+<h2><span class="n">4</span>올라간 기사 관리</h2>
 <div class="stats" id="stats"></div>
+<div class="row" id="shareRow"><label class="field" style="flex:1 1 320px">카톡 공유용 주소 (최신 브리프 미리보기가 떠요)<input type="text" id="shareUrl" readonly></label><button class="btn primary" type="button" id="copyShare" style="align-self:flex-end">주소 복사</button></div>
 <div id="workMsg"></div>
 <div class="row">
 <label class="field" style="flex:0 1 240px">날짜<select id="fDate"></select></label>
@@ -191,7 +205,7 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
   }
   function doneMsg(res, what) {
     var link = res && res.commit && res.commit.html_url ? ' <a href="' + esc(res.commit.html_url) + '" target="_blank" rel="noopener">변경 기록 보기</a>' : '';
-    return what + ' 사이트에는 1분쯤 뒤에 보여요.' + link;
+    return what + ' 사이트에는 1분쯤 뒤에 보여요. 카톡에는 아래 4단계의 <b>공유용 주소</b>를 보내 주세요.' + link;
   }
 
   function refreshConn() {
@@ -287,7 +301,7 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
         .catch(function (e) { $('addBtn').disabled = false; msg('parseMsg', ghErr(e), 'bad'); });
     } else {
       added = addInto(work, items); sortItems(); work.updated = today(); saveWork(); afterAdd(); renderWork();
-      msg('parseMsg', '작업본에 ' + added + '건을 추가했어요. 자동 반영이 꺼져 있어서 사이트에는 아직 안 보여요. 0단계에서 자동 반영을 켜거나, 3단계에서 data.js를 내려받아 GitHub에 직접 올려 주세요.', 'warn');
+      msg('parseMsg', '작업본에 ' + added + '건을 추가했어요. 자동 반영이 꺼져 있어서 사이트에는 아직 안 보여요. 0단계에서 자동 반영을 켜거나, 4단계에서 data.js를 내려받아 GitHub에 직접 올려 주세요.', 'warn');
     }
   };
 
@@ -296,6 +310,7 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
     var dates = work.items.map(function (i) { return i.date; }).filter(function (d, i, a) { return a.indexOf(d) === i; }).sort().reverse();
     $('stats').innerHTML = '<div class="stat">전체 기사<b>' + work.items.length + '건</b></div><div class="stat">브리프 날짜<b>' + dates.length + '일</b></div>' +
       '<div class="stat">최근 날짜<b>' + (dates[0] ? B.dinfo(dates[0]).long : '-') + '</b></div><div class="stat">마지막 업데이트<b>' + esc(work.updated || '-') + '</b></div>';
+    if (dates[0]) $('shareUrl').value = location.origin + '/?d=' + dates[0].slice(5).replace('-', '');
     var cur = $('fDate').value;
     $('fDate').innerHTML = '<option value="">전체</option>' + dates.map(function (d) { return '<option value="' + d + '">' + B.dinfo(d).long + '</option>'; }).join('');
     if (dates.indexOf(cur) >= 0) $('fDate').value = cur;
@@ -310,6 +325,11 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
   }
   var edits = {}; /* id → {cat, topics} : 최신본 위에 다시 적용 */
   $('fDate').onchange = renderWork;
+  $('copyShare').onclick = function () {
+    var el = $('shareUrl'); el.select();
+    (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.reject()).catch(function () { document.execCommand('copy'); })
+      .then(function () { $('copyShare').textContent = '복사했어요'; setTimeout(function () { $('copyShare').textContent = '주소 복사'; }, 1500); });
+  };
   $('tbody').addEventListener('change', function (e) {
     var el = e.target, id = el.getAttribute('data-id'); if (!id) return;
     var it = work.items.filter(function (i) { return i.id === id; })[0]; if (!it) return;
@@ -367,8 +387,56 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
       .catch(function (e) { msg('workMsg', ghErr(e), 'bad'); });
   };
 
+  /* ---------- 1. 기사 원문 → 브리프 (AI) ---------- */
+  var aiReady = false;
+  $('briefDate').value = today();
+  function mmdd() { var v = $('briefDate').value || today(); return v.slice(5, 7) + '/' + v.slice(8, 10); }
+  function copyText(text, btn, label) {
+    var done = function () { var o = btn.textContent; btn.textContent = label || '복사했어요'; setTimeout(function () { btn.textContent = o; }, 1600); };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+    else fallback();
+    function fallback() { var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); done(); }
+  }
+  function refreshAi() {
+    $('aiBtn').disabled = !(aiReady && ghOn());
+    $('aiBtn').title = !aiReady ? 'Vercel에 GEMINI_API_KEY를 등록하면 쓸 수 있어요' : (!ghOn() ? '0단계 자동 반영 설정이 필요해요' : '');
+    $('aiLinkHint').textContent = aiReady ? '링크만 한 줄씩 붙여 넣어도 본문을 가져와서 요약해요.' : '';
+    if (!aiReady) msg('aiMsg', 'AI 자동 요약은 아직 꺼져 있어요. 지금은 <b>Claude에 붙여 넣을 요청문 복사</b> → Claude 채팅에 붙여 넣기 → 나온 결과를 2단계에 붙여 넣기 순서로 쓰시면 돼요.', 'warn');
+  }
+  fetch('/api/summarize', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { aiReady = !!j.ready; refreshAi(); }).catch(function () { aiReady = false; refreshAi(); });
+  $('promptBtn').onclick = function () {
+    var arts = $('articles').value.trim();
+    if (!arts) { msg('aiMsg', '기사 원문을 먼저 붙여 넣어 주세요.', 'warn'); return; }
+    copyText(B.buildPrompt(mmdd(), arts), $('promptBtn'), '복사했어요 · Claude에 붙여 넣으세요');
+    msg('aiMsg', '요청문을 복사했어요. Claude 채팅에 붙여 넣고, 나온 브리프를 그대로 복사해서 2단계 칸에 붙여 넣은 뒤 <b>정리하기</b>를 누르세요.', 'ok');
+  };
+  $('aiBtn').onclick = function () {
+    var arts = $('articles').value.trim();
+    if (!arts) { msg('aiMsg', '기사 원문을 먼저 붙여 넣어 주세요.', 'warn'); return; }
+    $('aiBtn').disabled = true; msg('aiMsg', 'AI가 기사를 읽고 요약하는 중이에요. 기사 수에 따라 20~60초 걸려요…', 'warn');
+    fetch('/api/summarize', { method: 'POST', headers: { 'content-type': 'application/json', 'authorization': 'Bearer ' + gh.token }, body: JSON.stringify({ prompt: B.buildPrompt(mmdd(), arts) }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
+      .then(function (res) {
+        refreshAi();
+        if (!res.ok) {
+          var why = res.j.error === 'unauthorized' ? '토큰 확인에 실패했어요. 0단계 연결을 다시 확인해 주세요.' : res.j.error === 'no_key' ? 'Vercel에 GEMINI_API_KEY가 등록되지 않았어요.' : 'AI 요약 중 문제가 생겼어요: ' + esc(res.j.detail || res.status);
+          msg('aiMsg', why, 'bad'); return;
+        }
+        $('raw').value = res.j.text;
+        msg('aiMsg', '브리프를 만들었어요. 2단계에 넣고 자동 정리까지 해 뒀어요. 내용을 확인한 뒤 <b>사이트에 추가하기</b>를 누르세요.', 'ok');
+        $('parseBtn').click();
+      })
+      .catch(function () { refreshAi(); msg('aiMsg', '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.', 'bad'); });
+  };
+  $('copyRaw').onclick = function () {
+    var t = $('raw').value.trim();
+    if (!t) { msg('parseMsg', '복사할 브리프가 없어요.', 'warn'); return; }
+    copyText(t, $('copyRaw'));
+  };
+
   /* ---------- 시작 ---------- */
   refreshConn(); renderWork();
+  var _rc = refreshConn; refreshConn = function () { _rc(); refreshAi(); };
   if (ghOn()) fetchRemote().then(function (r) { work = r.data; saveWork(); renderWork(); }).catch(function (e) { msg('workMsg', ghErr(e), 'bad'); });
 })();
 </script>

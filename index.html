@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KMBA PEOPLE HR Issue Brief</title>
 <meta name="description" content="매일 받는 HR 이슈 브리프를 날짜·카테고리·주제별로 정리한 아카이브">
+<meta property="og:type" content="website">
+<meta property="og:title" content="KMBA PEOPLE HR Issue Brief">
+<meta property="og:description" content="매일 받는 HR 이슈 브리프를 날짜·카테고리·주제별로 정리했어요.">
+<meta property="og:image" content="/api/og">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
@@ -246,7 +251,10 @@ footer .wrap{padding:24px;display:flex;flex-wrap:wrap;justify-content:space-betw
   var LATEST = KEYS[KEYS.length - 1];
   var now = new Date(), TODAY = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
   var PER = 10, S = { dates: LATEST ? [LATEST] : [], cat: null, topic: null, q: '', idx: 0, vy: 0, vm: 0, page: 1 };
-  if (LATEST) { S.vy = +LATEST.slice(0, 4); S.vm = +LATEST.slice(5, 7); } else { S.vy = now.getFullYear(); S.vm = now.getMonth() + 1; }
+  var qd = (location.search.match(/[?&]d=(\d{4,8})/) || [])[1];
+  if (qd) { var hit = KEYS.filter(function (k) { return qd.length === 8 ? k.replace(/-/g, '') === qd : k.slice(5).replace('-', '') === qd.slice(-4); }).pop(); if (hit) S.dates = [hit]; }
+  var START = S.dates[0] || LATEST;
+  if (START) { S.vy = +START.slice(0, 4); S.vm = +START.slice(5, 7); } else { S.vy = now.getFullYear(); S.vm = now.getMonth() + 1; }
   var timer = null;
   function $(id) { return document.getElementById(id); }
   function pad(n) { return (n < 10 ? '0' : '') + n; }

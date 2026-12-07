@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "/api/home" }
+  ],
+  "functions": {
+    "api/summarize.js": { "maxDuration": 60 }
+  }
+}
