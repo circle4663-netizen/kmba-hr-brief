@@ -35,6 +35,17 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .nav{display:flex;flex-wrap:wrap;gap:4px 28px}
 .nav button{height:48px;padding:0 2px;border:0;background:transparent;font-size:15px;font-weight:500;cursor:pointer}
 .nav button[aria-pressed=true]{color:var(--crimson);font-weight:700;box-shadow:inset 0 -3px 0 var(--crimson)}
+.nav .edit-btn{margin-left:auto;color:var(--muted);font-size:13px;font-weight:700}
+.editor{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;width:100%}
+.ed-item{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;padding:3px 4px 3px 3px;background:#FAF7F7}
+.ed-item input[type=color]{width:30px;height:30px;border:0;padding:0;background:transparent;cursor:pointer}
+.ed-item input[type=text]{width:118px;height:32px;border:0;background:transparent;font-size:14px;font-family:inherit;font-weight:700}
+.ed-actions{display:flex;gap:6px;margin-left:auto}
+.ed-actions button{height:38px;padding:0 14px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;border:1px solid var(--line);background:#fff}
+.ed-actions .ed-save{background:var(--crimson);border-color:var(--crimson);color:#fff}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#16181D;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:all .3s;z-index:50;max-width:calc(100% - 32px)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.bad{background:#B91C1C}
 /* hero */
 .hero{background:#fff;border-bottom:1px solid #ECE6E7;padding:36px 0 44px}
 .hero-bar{height:8px;background:var(--crimson)}
@@ -133,7 +144,7 @@ footer .wrap{padding:24px;display:flex;flex-wrap:wrap;justify-content:space-betw
  .logo-text{font-size:17px}
  .search{flex:1 1 100%;height:44px}
  .search input{font-size:16px}
- .nav{flex-wrap:nowrap;overflow-x:auto;gap:0 22px;scrollbar-width:none;margin:0 -16px;padding:0 16px}
+ .nav:not(:has(.editor)){flex-wrap:nowrap;overflow-x:auto;gap:0 22px;scrollbar-width:none;margin:0 -16px;padding:0 16px}
  .nav::-webkit-scrollbar{display:none}
  .nav button{flex:0 0 auto;white-space:nowrap;height:44px}
  .hero{padding:16px 0 24px}
@@ -226,6 +237,7 @@ footer .wrap{padding:24px;display:flex;flex-wrap:wrap;justify-content:space-betw
 </main>
 </div>
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <footer><div class="wrap"><span>KMBA PEOPLE HR Issue Brief 아카이브</span><span id="updated"></span></div></footer>
 
 <script src="brief-core.js"></script>
@@ -246,7 +258,8 @@ footer .wrap{padding:24px;display:flex;flex-wrap:wrap;justify-content:space-betw
     } catch (e) {}
   }
   var ITEMS = DATA.items.slice();
-  var esc = B.esc, nice = B.nice, C = B.COLORS;
+  var esc = B.esc, nice = B.nice, CL = B.cats(DATA), EDIT = false;
+  function CO(id) { return B.catOf(CL, id); }
   var KEYS = ITEMS.map(function (i) { return i.date; }).filter(function (k, i, a) { return a.indexOf(k) === i; }).sort();
   var LATEST = KEYS[KEYS.length - 1];
   var now = new Date(), TODAY = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
@@ -287,11 +300,11 @@ footer .wrap{padding:24px;display:flex;flex-wrap:wrap;justify-content:space-betw
     $('kw').innerHTML = '<b>오늘의 키워드</b>' + Object.keys(f).sort(function (a, b) { return f[b] - f[a]; }).slice(0, 4)
       .map(function (t) { return '<button type="button" data-topic="' + esc(t) + '"># ' + esc(t) + '</button>'; }).join('');
     $('slides').innerHTML = hs.map(function (it, i) {
-      var c = C[it.cat][0];
+      var c = CO(it.cat).color;
       return '<div class="slide' + (i === idx ? ' on' : i < idx ? ' before' : '') + '" aria-hidden="' + (i !== idx) + '">' +
         '<div class="cover" style="background:' + c + '"><div class="cover-top"><span>' + esc(di.stamp.split(' · ')[0]) + '</span><span>' + pad(i + 1) + '</span></div>' +
-        '<span class="cover-key">#' + esc(it.topics[0] || it.cat) + '</span></div>' +
-        '<span class="tag-shadow" style="background:' + c + '">' + esc(it.cat) + '</span>' +
+        '<span class="cover-key">#' + esc(it.topics[0] || CO(it.cat).name) + '</span></div>' +
+        '<span class="tag-shadow" style="background:' + c + '">' + esc(CO(it.cat).name) + '</span>' +
         '<h2>' + nice(it.title) + '</h2><p>' + nice(it.points[0] || '') + '</p>' +
         '<a class="more" href="' + esc(it.url) + '" target="_blank" rel="noopener"' + (i === idx ? '' : ' tabindex="-1"') + '>더 보기</a></div>';
     }).join('');
@@ -330,14 +343,13 @@ footer .wrap{padding:24px;display:flex;flex-wrap:wrap;justify-content:space-betw
     var sc = scope();
     var list = sc.filter(function (it) { return (!S.cat || it.cat === S.cat) && (!S.topic || it.topics.indexOf(S.topic) >= 0); })
       .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
-    $('nav').innerHTML = ['전체'].concat(B.CATS).map(function (c) {
-      var on = c === '전체' ? !S.cat : S.cat === c;
-      return '<button type="button" data-cat="' + esc(c) + '" aria-pressed="' + on + '">' + esc(c) + '</button>';
-    }).join('');
-    $('cats').innerHTML = B.CATS.map(function (c) {
-      var n = sc.filter(function (i) { return i.cat === c; }).length, on = S.cat === c;
-      return '<button type="button" class="cat' + (n ? '' : ' zero') + '" data-cat="' + esc(c) + '" aria-pressed="' + on + '" style="' +
-        (on ? 'background:' + C[c][1] + ';color:' + C[c][0] + ';font-weight:700' : '') + '"><i style="background:' + C[c][0] + '"></i><span>' + esc(c) + '</span><small>' + n + '</small></button>';
+    if (EDIT) renderEditor(); else $('nav').innerHTML = '<button type="button" data-cat="전체" aria-pressed="' + !S.cat + '">전체</button>' + CL.map(function (c) {
+      return '<button type="button" data-cat="' + esc(c.id) + '" aria-pressed="' + (S.cat === c.id) + '">' + esc(c.name) + '</button>';
+    }).join('') + (B.GH.on() ? '<button type="button" class="edit-btn" data-act="edit" aria-label="카테고리 이름 편집">✎ 편집</button>' : '');
+    $('cats').innerHTML = CL.map(function (c) {
+      var n = sc.filter(function (i) { return i.cat === c.id; }).length, on = S.cat === c.id;
+      return '<button type="button" class="cat' + (n ? '' : ' zero') + '" data-cat="' + esc(c.id) + '" aria-pressed="' + on + '" style="' +
+        (on ? 'background:' + c.soft + ';color:' + c.color + ';font-weight:700' : '') + '"><i style="background:' + c.color + '"></i><span>' + esc(c.name) + '</span><small>' + n + '</small></button>';
     }).join('');
     var tf = {}; sc.forEach(function (i) { i.topics.forEach(function (t) { tf[t] = (tf[t] || 0) + 1; }); });
     $('topics').innerHTML = Object.keys(tf).sort(function (a, b) { return tf[b] - tf[a]; }).map(function (t) {
@@ -345,7 +357,7 @@ footer .wrap{padding:24px;display:flex;flex-wrap:wrap;justify-content:space-betw
     }).join('');
     $('selLabel').textContent = selLabel();
     $('selCount').textContent = sc.length + '건';
-    var filt = [S.cat, S.topic ? '#' + S.topic : null, S.q.trim() ? '“' + S.q.trim() + '”' : null].filter(Boolean);
+    var filt = [S.cat ? CO(S.cat).name : null, S.topic ? '#' + S.topic : null, S.q.trim() ? '“' + S.q.trim() + '”' : null].filter(Boolean);
     $('heading').textContent = selLabel() + (filt.length ? ' · ' + filt.join(' · ') : '');
     var pages = Math.max(1, Math.ceil(list.length / PER));
     if (S.page > pages) S.page = pages;
@@ -354,9 +366,9 @@ footer .wrap{padding:24px;display:flex;flex-wrap:wrap;justify-content:space-betw
     $('fsum').textContent = selLabel() + (filt.length ? ' · ' + filt.join(' · ') : '');
     $('resetBtn').style.display = filt.length ? '' : 'none';
     $('list').innerHTML = list.length ? shown.map(function (it, i) {
-      var c = C[it.cat];
+      var cc = CO(it.cat), c = [cc.color, cc.soft];
       return '<article class="card"><span class="num" style="background:' + c[1] + ';color:' + c[0] + '">' + pad(start + i + 1) + '</span><div class="card-body">' +
-        '<div class="meta"><span class="pill" style="background:' + c[1] + ';color:' + c[0] + '">' + esc(it.cat) + '</span><span>' + B.dinfo(it.date).long + ' · ' + esc(it.src) + '</span></div>' +
+        '<div class="meta"><span class="pill" style="background:' + c[1] + ';color:' + c[0] + '">' + esc(cc.name) + '</span><span>' + B.dinfo(it.date).long + ' · ' + esc(it.src) + '</span></div>' +
         '<h3>' + nice(it.title) + '</h3><div class="pts">' + it.points.map(function (p) { return '<div><i style="background:' + c[0] + '"></i><span>' + nice(p) + '</span></div>'; }).join('') + '</div>' +
         '<div class="card-foot"><div class="tags">' + it.topics.map(function (t) { return '<button type="button" data-topic="' + esc(t) + '"># ' + esc(t) + '</button>'; }).join('') + '</div>' +
         (it.url ? '<a class="src" href="' + esc(it.url) + '" target="_blank" rel="noopener">기사 원문 →</a>' : '') + '</div></div></article>';
@@ -372,6 +384,26 @@ footer .wrap{padding:24px;display:flex;flex-wrap:wrap;justify-content:space-betw
     }
     $('pager').innerHTML = ph;
     renderCal();
+  }
+
+  /* ---------- 카테고리 이름 편집 (관리자 브라우저에서만) ---------- */
+  function renderEditor() {
+    $('nav').innerHTML = '<div class="editor">' + CL.map(function (c, i) {
+      return '<span class="ed-item"><input type="color" value="' + c.color + '" data-ci="' + i + '" data-ef="color" aria-label="' + esc(c.name) + ' 색"><input type="text" value="' + esc(c.name) + '" data-ci="' + i + '" data-ef="name" aria-label="카테고리 ' + (i + 1) + ' 이름" maxlength="20"></span>';
+    }).join('') + '<span class="ed-actions"><button type="button" class="ed-save" data-act="esave">저장</button><button type="button" class="ed-cancel" data-act="ecancel">취소</button></span></div>';
+  }
+  function toast(text, bad) {
+    var t = $('toast'); t.textContent = text; t.className = 'toast show' + (bad ? ' bad' : '');
+    clearTimeout(toast.t); toast.t = setTimeout(function () { t.className = 'toast'; }, 4200);
+  }
+  function saveCats() {
+    var inputs = $('nav').querySelectorAll('[data-ci]'), next = CL.map(function (c) { return { id: c.id, name: c.name, color: c.color }; });
+    for (var i = 0; i < inputs.length; i++) { var el = inputs[i], k = +el.getAttribute('data-ci'); if (el.getAttribute('data-ef') === 'name') next[k].name = el.value.trim() || next[k].id; else next[k].color = el.value; }
+    var btn = document.querySelector('[data-act=esave]'); btn.disabled = true; btn.textContent = '저장 중…';
+    B.GH.publish(function (d) { d.categories = next; return d; }, '카테고리 이름·색 변경').then(function (r) {
+      DATA.categories = r.data.categories; CL = B.cats(DATA); EDIT = false; renderHero(); render();
+      toast(r.ogError ? '저장했어요. (카톡 미리보기 이미지는 관리자 페이지에서 다시 만들어 주세요)' : '저장했어요. 1분쯤 뒤 모든 방문자에게 반영돼요.');
+    }).catch(function (e) { btn.disabled = false; btn.textContent = '저장'; toast(B.GH.err(e).replace(/<[^>]+>/g, ''), true); });
   }
 
   document.addEventListener('click', function (e) {
@@ -391,6 +423,9 @@ footer .wrap{padding:24px;display:flex;flex-wrap:wrap;justify-content:space-betw
     if (act === 'ftoggle') { var open = $('aside').classList.toggle('open'); t.setAttribute('aria-expanded', open); return; }
     if (act === 'all') { S.dates = KEYS.slice(); S.idx = 0; S.page = 1; renderHero(); startTimer(); render(); return; }
     if (act === 'none') { S.dates = []; S.page = 1; render(); return; }
+    if (act === 'edit') { EDIT = true; render(); var f = $('nav').querySelector('input[type=text]'); if (f) f.focus(); return; }
+    if (act === 'ecancel') { EDIT = false; render(); return; }
+    if (act === 'esave') { saveCats(); return; }
     if (act === 'reset') { S.cat = null; S.topic = null; S.q = ''; S.page = 1; $('q').value = ''; render(); }
   });
   $('q').addEventListener('input', function (e) { S.q = e.target.value; S.page = 1; render(); });

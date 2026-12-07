@@ -165,7 +165,8 @@
     while (s.length > 1 && ctx.measureText(s + '…').width > max) s = s.slice(0, -1);
     return s.replace(/[\s,·…]+$/, '') + '…';
   }
-  function drawCard(canvas, key, items) {
+  function drawCard(canvas, key, items, list) {
+    list = list || cats(null);
     var W = 1200, H = 630, CR = '#8B0029', F = '"Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
     canvas.width = W; canvas.height = H;
     var c = canvas.getContext('2d'), di = dinfo(key), shown = items.slice(0, 6), rest = items.length - shown.length;
@@ -190,10 +191,10 @@
       var y = y0 + i * rowH, mid = y + rowH / 2;
       if (i) { c.fillStyle = '#ECE6E7'; c.fillRect(x0, y, maxW, 1); }
       c.fillStyle = CR; c.font = '900 26px ' + F; c.fillText(('0' + (i + 1)).slice(-2), x0, mid + 9);
-      var x1 = x0 + 48, col = (COLORS[it.cat] || [CR])[0];
-      c.font = '700 15px ' + F; var cw = c.measureText(it.cat).width + 16;
+      var x1 = x0 + 48, ct = catOf(list, it.cat), col = ct.color;
+      c.font = '700 15px ' + F; var cw = c.measureText(ct.name).width + 16;
       c.fillStyle = col; c.fillRect(x1, mid - 30, cw, 23);
-      c.fillStyle = '#FFFFFF'; c.fillText(it.cat, x1 + 8, mid - 13);
+      c.fillStyle = '#FFFFFF'; c.fillText(ct.name, x1 + 8, mid - 13);
       c.fillStyle = '#16181D'; c.font = '700 23px ' + F;
       c.fillText(fit(c, it.title.replace(/^\[[^\]]*\]\s*/, ''), maxW - 48), x1, mid + 22);
     });
@@ -201,6 +202,93 @@
     return canvas;
   }
 
-  root.Brief = { CATS: CATS, buildPrompt: buildPrompt, drawCard: drawCard, COLORS: COLORS, parse: parse, classify: classify, topicsOf: topicsOf, makeId: makeId,
+  /* ---------- 카테고리 설정 (data.js의 categories) ----------
+     id: 내부 이름(기사에 저장, 자동 분류 규칙과 연결 — 바꾸지 않음)
+     name: 화면에 보이는 이름, color: 색  */
+  function soft(hex) {
+    var h = String(hex || '#8B0029').replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&');
+    var n = parseInt(h, 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255, k = 0.88;
+    var mix = function (v) { return Math.round(v + (255 - v) * k); };
+    return '#' + [mix(r), mix(g), mix(b)].map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join('');
+  }
+  function cats(data) {
+    var list = data && data.categories && data.categories.length ? data.categories : CATS.map(function (id) { return { id: id, name: id, color: COLORS[id][0] }; });
+    return list.map(function (c) { var col = c.color || (COLORS[c.id] || ['#5B6270'])[0]; return { id: c.id, name: c.name || c.id, color: col, soft: soft(col) }; });
+  }
+  function catOf(list, id) {
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return { id: id, name: id, color: '#5B6270', soft: '#EEF0F3' };
+  }
+
+  /* ---------- GitHub 자동 반영 (관리자 브라우저에서만) ---------- */
+  var GKEY = 'kmba-brief-gh';
+  function ghCfg() { try { return JSON.parse(localStorage.getItem(GKEY) || 'null'); } catch (e) { return null; } }
+  function ghOn() { var g = ghCfg(); return !!(g && g.token && g.owner && g.repo); }
+  function b64enc(str) { var bytes = new TextEncoder().encode(str), bin = ''; for (var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(bin); }
+  function b64dec(b64) { var bin = atob(b64.replace(/\s/g, '')), bytes = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return new TextDecoder().decode(bytes); }
+  function ghApi(path, opt) {
+    var g = ghCfg(); opt = opt || {};
+    return fetch('https://api.github.com/repos/' + encodeURIComponent(g.owner) + '/' + encodeURIComponent(g.repo) + path, {
+      method: opt.method || 'GET', cache: 'no-store',
+      headers: { 'Authorization': 'Bearer ' + g.token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+      body: opt.body ? JSON.stringify(opt.body) : undefined
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) { var e = new Error(j.message || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+        return j;
+      });
+    });
+  }
+  function ghErr(e) {
+    if (e.status === 401) return '토큰이 올바르지 않거나 만료됐어요. 관리자 페이지 0단계에서 토큰을 다시 넣어 주세요.';
+    if (e.status === 403) return '토큰에 쓰기 권한이 없어요. Contents 권한을 Read and write로 만들었는지 확인해 주세요.';
+    if (e.status === 404) return '저장소나 파일을 찾지 못했어요. 계정·저장소 이름을 확인해 주세요.';
+    if (e.status === 409) return '그사이 다른 곳에서 파일이 바뀌었어요. 한 번 더 시도해 주세요.';
+    return 'GitHub 연결 중 문제가 생겼어요: ' + esc(e.message);
+  }
+  function parseDataJs(text) { var d = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); if (!d.items) throw new Error('items 없음'); return d; }
+  function branch() { return (ghCfg() || {}).branch || 'main'; }
+  function fetchRemote() {
+    return ghApi('/contents/data.js?ref=' + encodeURIComponent(branch())).then(function (j) { return { sha: j.sha, data: parseDataJs(b64dec(j.content)) }; });
+  }
+  function byDate(d) { var m = {}; d.items.forEach(function (i) { (m[i.date] = m[i.date] || []).push(i); }); return m; }
+  function changedDates(before, after) {
+    var a = byDate(before), b = byDate(after), keys = {}, out = [];
+    Object.keys(a).concat(Object.keys(b)).forEach(function (k) { keys[k] = 1; });
+    var catsChanged = JSON.stringify(before.categories || null) !== JSON.stringify(after.categories || null);
+    Object.keys(keys).forEach(function (k) { if (catsChanged || JSON.stringify(a[k] || []) !== JSON.stringify(b[k] || [])) out.push(k); });
+    return out;
+  }
+  function pngBase64(key, items, list) {
+    var ready = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('900 24px "Noto Sans KR"'), document.fonts.load('700 24px "Noto Sans KR"')]).catch(function () {}) : Promise.resolve();
+    return ready.then(function () { return drawCard(document.createElement('canvas'), key, items, list).toDataURL('image/png').split(',')[1]; });
+  }
+  function putFile(path, b64, message) {
+    return ghApi('/contents/' + path + '?ref=' + encodeURIComponent(branch())).then(function (j) { return j.sha; }, function (e) { if (e.status === 404) return null; throw e; })
+      .then(function (sha) { var body = { message: message, content: b64, branch: branch() }; if (sha) body.sha = sha; return ghApi('/contents/' + path, { method: 'PUT', body: body }); });
+  }
+  function updateOg(dates, data) {
+    var g = byDate(data), list = cats(data);
+    return dates.filter(function (k) { return g[k] && g[k].length; }).reduce(function (p, k) {
+      return p.then(function () { return pngBase64(k, g[k], list).then(function (b64) { return putFile('og/' + k.replace(/-/g, '') + '.png', b64, '카톡 미리보기 이미지: ' + k); }); });
+    }, Promise.resolve());
+  }
+  /* 항상 최신본을 받아 그 위에 변경을 적용해 올림 → { res, data, ogError } */
+  function publish(mutate, label) {
+    return fetchRemote().then(function (r) {
+      var before = JSON.parse(JSON.stringify(r.data)), next = mutate(JSON.parse(JSON.stringify(r.data)));
+      var d = new Date(); next.updated = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+      next.items.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+      var body = '/* KMBA PEOPLE HR Issue Brief 데이터 — 관리자 페이지에서 자동 생성 */\nwindow.BRIEF_DATA = ' + JSON.stringify(next, null, 1) + ';\n';
+      var changed = changedDates(before, next);
+      return ghApi('/contents/data.js', { method: 'PUT', body: { message: label, content: b64enc(body), sha: r.sha, branch: branch() } })
+        .then(function (res) {
+          return updateOg(changed, next).then(function () { return { res: res, data: next }; }, function (e) { return { res: res, data: next, ogError: e }; });
+        });
+    });
+  }
+  var GH = { KEY: GKEY, cfg: ghCfg, on: ghOn, api: ghApi, err: ghErr, fetchRemote: fetchRemote, publish: publish, updateOg: updateOg, byDate: byDate, parseDataJs: parseDataJs };
+
+  root.Brief = { CATS: CATS, buildPrompt: buildPrompt, drawCard: drawCard, cats: cats, catOf: catOf, soft: soft, GH: GH, COLORS: COLORS, parse: parse, classify: classify, topicsOf: topicsOf, makeId: makeId,
     dinfo: dinfo, DOW: DOW, nice: nice, esc: esc, cleanUrl: cleanUrl };
 })(typeof window !== 'undefined' ? window : globalThis);
