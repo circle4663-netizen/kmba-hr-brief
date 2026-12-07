@@ -63,6 +63,7 @@ input[type=number],input[type=date],input[type=text],input[type=password],select
 .item.merging{border-color:#F1D9A8;background:#FFFCF5}
 .grp{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#16181D;background:#F1EBFD;border-radius:8px;padding:8px 10px;cursor:pointer}
 .grp b{color:#6D28D9}.grp span{font-weight:500;color:#5B6270}.grp input{width:16px;height:16px;accent-color:#8B0029}
+.rellist{margin:6px 0 0;padding-left:16px;font-size:12px;color:#3A3F48;line-height:1.6}.rellist b{color:#0F7B6C;margin-right:4px}.rellist span{color:#9AA0AB}
 .relchip{font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;background:#E3F4F1;color:#0F7B6C;margin-left:6px;white-space:nowrap}
 .stats{display:flex;flex-wrap:wrap;gap:8px}
 .stat{background:var(--bg);border-radius:10px;padding:10px 14px;font-size:13px;flex:1 1 140px}
@@ -136,6 +137,7 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
 <section id="previewSec" hidden>
 <h2><span class="n">3</span>자동 정리 결과 확인</h2>
 <p class="desc">카테고리와 주제 태그는 자동으로 붙였어요. 틀린 부분만 고쳐 주세요(주제는 쉼표로 구분). 이미 들어 있는 기사는 흐리게 표시되고 추가되지 않아요.</p>
+<div id="metaMsg"></div>
 <div id="preview" style="display:flex;flex-direction:column;gap:10px"></div>
 <div class="row"><button class="btn primary" type="button" id="addBtn">사이트에 추가하기</button><span id="addInfo" class="desc"></span></div>
 </section>
@@ -254,7 +256,29 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
       (r.warnings.length ? '<br>확인 필요: ' + r.warnings.map(esc).join('<br>') : ''), r.warnings.length ? 'warn' : 'ok');
     renderPreview();
     $('previewSec').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    fetchRelatedMeta();
   };
+  /* 연관 기사 링크의 헤드라인·요지를 서버(/api/meta)에서 가져옴 — 매체별 탭에 보여 주기 위함 */
+  var metaBusy = false;
+  function fetchRelatedMeta() {
+    var jobs = [];
+    pending.forEach(function (it) { if (it.dup) return; (it.related || []).forEach(function (r) { if (r.url && !r.title) jobs.push(r); }); });
+    if (!jobs.length) return;
+    if (!ghOn()) { msg('metaMsg', '연관 기사 ' + jobs.length + '건의 헤드라인은 0단계 자동 반영을 켜면 자동으로 가져와요.', 'warn'); return; }
+    metaBusy = true; renderPreview(); msg('metaMsg', '연관 기사 ' + jobs.length + '건의 헤드라인·요지를 가져오는 중이에요…', 'warn');
+    var ok = 0;
+    jobs.reduce(function (p, r) {
+      return p.then(function () {
+        return fetch('/api/meta?url=' + encodeURIComponent(r.url), { headers: { authorization: 'Bearer ' + gh.token }, cache: 'no-store' })
+          .then(function (x) { return x.ok ? x.json() : null; })
+          .then(function (j) { if (j && j.title) { r.title = j.title; r.lead = j.lead || ''; if (!r.src && j.press) r.src = j.press; ok++; } })
+          .catch(function () {});
+      });
+    }, Promise.resolve()).then(function () {
+      metaBusy = false; renderPreview();
+      msg('metaMsg', ok === jobs.length ? '연관 기사 ' + ok + '건의 헤드라인·요지를 가져왔어요.' : '연관 기사 ' + jobs.length + '건 중 ' + ok + '건만 가져왔어요. 나머지는 링크로만 보여요.', ok === jobs.length ? 'ok' : 'warn');
+    });
+  }
   $('clearRaw').onclick = function () { $('raw').value = ''; msg('parseMsg', ''); $('previewSec').hidden = true; pending = []; };
   /* 이슈 묶음 감지
      1) AI가 붙인 '#이슈:' 이름이 같은 기사끼리 → 기본 '묶기'
@@ -291,7 +315,8 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
           '<div class="opt"><label><input type="radio" name="m' + i + '" data-pi="' + i + '" data-f="simlink" value="1"' + (it.simLink ? ' checked' : '') + '> 같은 이슈로 묶기 <span>(헤드라인·요약은 매체별로 그대로, 사이트에선 탭으로)</span></label>' +
           '<label><input type="radio" name="m' + i + '" data-pi="' + i + '" data-f="simlink" value="0"' + (it.simLink ? '' : ' checked') + '> 따로 올리기' + (it.sim.date !== it.date ? ' <span>(날짜가 달라 후속 보도로 봤어요)</span>' : '') + '</label></div></div>';
       }
-      var rel = it.related && it.related.length ? ' <span class="relchip">+ 연관 기사 ' + it.related.length + '건 (' + esc(relLabel(it.related)) + ')</span>' : '';
+      var rel = it.related && it.related.length ? ' <span class="relchip">+ 연관 기사 ' + it.related.length + '건 (' + esc(relLabel(it.related)) + ')</span>' +
+        '<ul class="rellist">' + it.related.map(function (r) { return '<li><b>' + esc(r.src || '매체') + '</b> ' + (r.title ? esc(r.title) : '<span>' + (metaBusy ? '헤드라인 가져오는 중…' : '헤드라인 없음 (링크만 표시)') + '</span>') + '</li>'; }).join('') + '</ul>' : '';
       return '<div class="item' + (it.dup ? ' dup' : '') + ((it.batchKey && it.link) || (it.sim && it.simLink) ? ' merging' : '') + '"><div class="item-top"><span class="dot" style="background:' + B.catOf(B.cats(work), it.cat).color + '"></span>' +
         catSelect(it.cat, 'data-pi="' + i + '" data-f="cat"') + '<input type="date" value="' + (it.date || '') + '" data-pi="' + i + '" data-f="date" aria-label="날짜">' +
         (it.dup ? '<span class="tag">이미 있음</span>' : '') + '</div><div class="item-title">' + esc(it.title) + '</div>' + grp +
@@ -300,7 +325,7 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
         '<div class="item-meta">' + esc(it.src || '매체 없음') + ' · ' + esc(it.url || '링크 없음') + rel + '</div>' + simBox + '</div>';
     }).join('');
     var p = plan();
-    $('addBtn').disabled = !p.items.length;
+    $('addBtn').disabled = !p.items.length || metaBusy;
     $('addInfo').textContent = p.items.length ? '새 기사 ' + p.items.length + '건' + (p.groups ? ' · 이슈 묶음 ' + p.groups + '개' : '') : '추가할 새 기사가 없어요.';
   }
   $('preview').addEventListener('change', function (e) {

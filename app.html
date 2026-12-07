@@ -136,6 +136,12 @@ main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px}
 .cmp button:hover{background:#F2ECEE}
 .cmp button.on{background:#F2E3E8}
 .cmp button span:first-child{flex:0 0 76px;font-weight:700;color:var(--crimson)}
+.cmp a{display:flex;align-items:center;gap:10px;font-size:13px;line-height:1.5;padding:6px 4px;border-radius:6px;color:#3A3F48;text-decoration:none}
+.cmp a:hover{background:#F2ECEE;color:#3A3F48}
+.cmp a.on{background:#F2E3E8}
+.cmp a span:first-child{flex:0 0 76px;font-weight:700;color:var(--crimson)}
+.cmp a em{font-style:normal;margin-left:auto;font-size:12px;font-weight:700;color:var(--crimson)}
+.cmp .badge{font-style:normal;font-size:11px;font-weight:700;color:var(--muted);background:#EEF0F3;padding:1px 6px;border-radius:4px}
 .multi{font-size:12px;font-weight:700;color:#0F7B6C;background:#E3F4F1;padding:3px 8px;border-radius:6px}
 .rel{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:13px;color:var(--muted);background:#FAF7F7;border-radius:10px;padding:10px 12px}
 .rel b{color:var(--ink);margin-right:4px}
@@ -361,20 +367,38 @@ footer .wrap{padding:24px;display:flex;flex-wrap:wrap;justify-content:space-betw
   function cardHTML(g, no) {
     var key = g[0].issue || g[0].id, ti = Math.min(S.tab[key] || 0, g.length - 1), it = g[ti], multi = g.length > 1;
     var cc = CO(it.cat), c = [cc.color, cc.soft], rel = (it.related || []).filter(function (r) { return r.url; });
-    var tabs = multi ? '<div class="tabs" role="tablist">' + g.map(function (m, k) {
-      return '<button type="button" role="tab" data-tab="' + esc(key) + '|' + k + '" aria-selected="' + (k === ti) + '">' + esc(srcName(m)) + '</button>';
-    }).join('') + '</div>' : '';
-    var cmp = multi ? '<div class="cmp"><b>매체별 핵심 한눈에 보기</b>' + g.map(function (m, k) {
-      return '<button type="button" data-tab="' + esc(key) + '|' + k + '"' + (k === ti ? ' class="on"' : '') + '><span>' + esc(srcName(m)) + '</span><span>' + esc(shortLine(m.points[0] || m.title)) + '</span></button>';
-    }).join('') + '</div>' : '';
+    var tabs = '', box = '', head = '', btnUrl = it.url, btnLabel = '기사 원문 →', altTitle = null, altPts = null;
+    if (multi) {
+      /* 이슈 묶음: 탭 = 매체별 기사(헤드라인·요약이 바뀜) */
+      tabs = '<div class="tabs" role="tablist">' + g.map(function (m, k) {
+        return '<button type="button" role="tab" data-tab="' + esc(key) + '|' + k + '" aria-selected="' + (k === ti) + '">' + esc(srcName(m)) + '</button>';
+      }).join('') + '</div>';
+      box = '<div class="cmp"><b>매체별 핵심 한눈에 보기</b>' + g.map(function (m, k) {
+        return '<button type="button" data-tab="' + esc(key) + '|' + k + '"' + (k === ti ? ' class="on"' : '') + '><span>' + esc(srcName(m)) + '</span><span>' + esc(shortLine(m.points[0] || m.title)) + '</span></button>';
+      }).join('') + '</div>';
+      head = '<span class="issue">이슈 · ' + g.length + '개 매체</span><span>' + B.dinfo(it.date).long + '</span>';
+      btnLabel = esc(srcName(it)) + ' 원문 →';
+      if (rel.length) box = '<div class="rel"><b>연관 기사 보기</b>' + rel.map(function (r) { return '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.src || srcName(r)) + '</a>'; }).join('<span class="sep">·</span>') + '</div>' + box;
+    } else if (rel.length) {
+      /* 같은 이슈 여러 매체(링크로 붙인 경우): 탭 = 매체 → 그 매체 헤드라인·요지와 원문 */
+      var outlets = [{ src: it.src, url: it.url, title: it.title, lead: it.points[0] }].concat(rel), rk = 'r' + it.id, oi = Math.min(S.tab[rk] || 0, outlets.length - 1), cur = outlets[oi];
+      tabs = '<div class="tabs" role="tablist">' + outlets.map(function (o, k) {
+        return '<button type="button" role="tab" data-tab="' + esc(rk) + '|' + k + '" aria-selected="' + (k === oi) + '">' + esc(srcName(o)) + '</button>';
+      }).join('') + '</div>';
+      box = '<div class="cmp"><b>매체별 핵심 한눈에 보기</b>' + outlets.map(function (o, k) {
+        return '<button type="button" data-tab="' + esc(rk) + '|' + k + '"' + (k === oi ? ' class="on"' : '') + '><span>' + esc(srcName(o)) + '</span><span>' + esc(shortLine(o.lead || o.title || '같은 이슈 보도')) + '</span></button>';
+      }).join('') + '</div>';
+      head = '<span class="issue">이슈 · ' + outlets.length + '개 매체</span><span>' + B.dinfo(it.date).long + '</span>';
+      btnUrl = cur.url; btnLabel = esc(srcName(cur)) + ' 원문 →';
+      if (oi > 0) { altTitle = cur.title || it.title; altPts = cur.lead ? [cur.lead] : it.points; }
+    } else {
+      head = '<span>' + B.dinfo(it.date).long + ' · ' + esc(it.src) + '</span>';
+    }
     return '<article class="card"><span class="num" style="background:' + c[1] + ';color:' + c[0] + '">' + pad(no) + '</span><div class="card-body">' +
-      '<div class="meta"><span class="pill" style="background:' + c[1] + ';color:' + c[0] + '">' + esc(cc.name) + '</span>' +
-      (multi ? '<span class="issue">이슈 · ' + g.length + '개 매체</span><span>' + B.dinfo(it.date).long + '</span>' : '<span>' + B.dinfo(it.date).long + ' · ' + esc(it.src) + '</span>') +
-      (rel.length ? '<span class="multi">' + (rel.length + 1) + '개 매체 보도</span>' : '') + '</div>' + tabs +
-      '<h3>' + nice(it.title) + '</h3><div class="pts">' + it.points.map(function (p) { return '<div><i style="background:' + c[0] + '"></i><span>' + nice(p) + '</span></div>'; }).join('') + '</div>' +
-      (rel.length ? '<div class="rel"><b>연관 기사 보기</b>' + rel.map(function (r) { return '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.src || r.url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]) + '</a>'; }).join('<span class="sep">·</span>') + '</div>' : '') + cmp +
+      '<div class="meta"><span class="pill" style="background:' + c[1] + ';color:' + c[0] + '">' + esc(cc.name) + '</span>' + head + '</div>' + tabs +
+      '<h3>' + nice(altTitle || it.title) + '</h3><div class="pts">' + (altPts || it.points).map(function (p) { return '<div><i style="background:' + c[0] + '"></i><span>' + nice(p) + '</span></div>'; }).join('') + '</div>' + box +
       '<div class="card-foot"><div class="tags">' + it.topics.map(function (t) { return '<button type="button" data-topic="' + esc(t) + '"># ' + esc(t) + '</button>'; }).join('') + '</div>' +
-      (it.url ? '<a class="src" href="' + esc(it.url) + '" target="_blank" rel="noopener">' + (multi ? esc(srcName(it)) + ' 원문 →' : '기사 원문 →') + '</a>' : '') + '</div></div></article>';
+      (btnUrl ? '<a class="src" href="' + esc(btnUrl) + '" target="_blank" rel="noopener">' + btnLabel + '</a>' : '') + '</div></div></article>';
   }
 
   function render() {
