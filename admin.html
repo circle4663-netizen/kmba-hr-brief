@@ -145,6 +145,7 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
 <button class="btn" type="button" id="dlBtn">data.js 백업 내려받기</button>
 <label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">백업 불러오기<input type="file" id="fileIn" accept=".js,.json" hidden></label>
 <button class="btn ghost" type="button" id="reloadBtn">사이트 최신본 다시 불러오기</button>
+<button class="btn ghost" type="button" id="ogBtn">카톡 미리보기 이미지 다시 만들기</button>
 </div>
 </section>
 </div>
@@ -199,9 +200,42 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
       next.updated = today();
       next.items.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
       var body = '/* KMBA PEOPLE HR Issue Brief 데이터 — 관리자 페이지에서 자동 생성 */\nwindow.BRIEF_DATA = ' + JSON.stringify(next, null, 1) + ';\n';
+      var changed = changedDates(r.data, next);
       return api('/contents/data.js', { method: 'PUT', body: { message: label, content: b64enc(body), sha: r.sha, branch: gh.branch || 'main' } })
-        .then(function (res) { work = next; saveWork(); setDirty(false); renderWork(); return res; });
+        .then(function (res) { work = next; saveWork(); setDirty(false); renderWork(); return updateOg(changed, next).then(function () { return res; }); });
     });
+  }
+  /* ---------- 카톡 미리보기 이미지 (og/YYYYMMDD.png) ---------- */
+  function byDate(d) { var m = {}; d.items.forEach(function (i) { (m[i.date] = m[i.date] || []).push(i); }); return m; }
+  function changedDates(before, after) {
+    var a = byDate(before), b = byDate(after), keys = {}, out = [];
+    Object.keys(a).concat(Object.keys(b)).forEach(function (k) { keys[k] = 1; });
+    Object.keys(keys).forEach(function (k) { if (JSON.stringify(a[k] || []) !== JSON.stringify(b[k] || [])) out.push(k); });
+    return out;
+  }
+  function pngBase64(key, items) {
+    var fontsReady = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('900 24px "Noto Sans KR"'), document.fonts.load('700 24px "Noto Sans KR"')]).catch(function () {}) : Promise.resolve();
+    return fontsReady.then(function () {
+      var cv = B.drawCard(document.createElement('canvas'), key, items);
+      return cv.toDataURL('image/png').split(',')[1];
+    });
+  }
+  function putFile(path, b64, message) {
+    var br = encodeURIComponent(gh.branch || 'main');
+    return api('/contents/' + path + '?ref=' + br).then(function (j) { return j.sha; }, function (e) { if (e.status === 404) return null; throw e; })
+      .then(function (sha) {
+        var body = { message: message, content: b64, branch: gh.branch || 'main' }; if (sha) body.sha = sha;
+        return api('/contents/' + path, { method: 'PUT', body: body });
+      });
+  }
+  function updateOg(dates, data) {
+    var groups = byDate(data);
+    var todo = dates.filter(function (k) { return groups[k] && groups[k].length; });
+    return todo.reduce(function (p, k) {
+      return p.then(function () {
+        return pngBase64(k, groups[k]).then(function (b64) { return putFile('og/' + k.replace(/-/g, '') + '.png', b64, '카톡 미리보기 이미지: ' + k); });
+      });
+    }, Promise.resolve()).catch(function (e) { msg('workMsg', '기사는 반영됐지만 카톡 미리보기 이미지를 올리지 못했어요. 4단계의 <b>미리보기 이미지 다시 만들기</b>를 눌러 주세요. (' + esc(e.message) + ')', 'warn'); });
   }
   function doneMsg(res, what) {
     var link = res && res.commit && res.commit.html_url ? ' <a href="' + esc(res.commit.html_url) + '" target="_blank" rel="noopener">변경 기록 보기</a>' : '';
@@ -432,6 +466,18 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
     var t = $('raw').value.trim();
     if (!t) { msg('parseMsg', '복사할 브리프가 없어요.', 'warn'); return; }
     copyText(t, $('copyRaw'));
+  };
+
+  $('ogBtn').onclick = function () {
+    if (!ghOn()) { msg('workMsg', '0단계 자동 반영 설정이 필요해요.', 'warn'); return; }
+    var dates = Object.keys(byDate(work)).sort().reverse();
+    if (!dates.length) return;
+    $('ogBtn').disabled = true; msg('workMsg', '미리보기 이미지 ' + dates.length + '개를 만드는 중이에요…', 'warn');
+    var n = 0, g = byDate(work);
+    dates.reduce(function (p, k) { return p.then(function () { return pngBase64(k, g[k]).then(function (b64) { return putFile('og/' + k.replace(/-/g, '') + '.png', b64, '카톡 미리보기 이미지: ' + k); }).then(function () { n++; }); }); }, Promise.resolve())
+      .then(function () { msg('workMsg', '미리보기 이미지 ' + n + '개를 올렸어요. 1분쯤 뒤 카톡 공유용 주소에 반영돼요.', 'ok'); })
+      .catch(function (e) { msg('workMsg', ghErr(e), 'bad'); })
+      .then(function () { $('ogBtn').disabled = false; });
   };
 
   /* ---------- 시작 ---------- */

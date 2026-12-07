@@ -158,6 +158,49 @@
     ].join('\n');
   }
 
-  root.Brief = { CATS: CATS, buildPrompt: buildPrompt, COLORS: COLORS, parse: parse, classify: classify, topicsOf: topicsOf, makeId: makeId,
+  /* 카톡 미리보기 이미지(1200×630, A안) — 관리자 페이지에서 캔버스로 그려 PNG로 올림 */
+  function fit(ctx, text, max) {
+    if (ctx.measureText(text).width <= max) return text;
+    var s = text;
+    while (s.length > 1 && ctx.measureText(s + '…').width > max) s = s.slice(0, -1);
+    return s.replace(/[\s,·…]+$/, '') + '…';
+  }
+  function drawCard(canvas, key, items) {
+    var W = 1200, H = 630, CR = '#8B0029', F = '"Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    canvas.width = W; canvas.height = H;
+    var c = canvas.getContext('2d'), di = dinfo(key), shown = items.slice(0, 6), rest = items.length - shown.length;
+    var DOW_EN2 = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+    c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, W, H);
+    c.fillStyle = CR; c.fillRect(0, 0, 380, H);
+    c.textBaseline = 'alphabetic';
+    // 로고
+    c.fillStyle = '#FFFFFF'; c.fillRect(40, 46, 6, 30);
+    c.font = '900 21px ' + F; c.fillText('KMBA PEOPLE', 58, 69);
+    var lw = c.measureText('KMBA PEOPLE ').width;
+    c.fillStyle = '#F2C9D3'; c.font = '700 21px ' + F; c.fillText('HR Issue Brief', 58 + lw, 69);
+    // 날짜
+    c.fillStyle = '#F2C9D3'; c.font = '700 24px ' + F; c.fillText(di.y + ' · ' + DOW_EN2[di.wd], 40, rest > 0 ? 404 : 420);
+    c.fillStyle = '#FFFFFF'; c.font = '900 96px ' + F;
+    c.fillText(('0' + di.m).slice(-2) + '.' + ('0' + di.d).slice(-2), 36, rest > 0 ? 500 : 516);
+    c.font = '700 28px ' + F; c.fillText('오늘의 HR 소식 ' + items.length + '건', 40, rest > 0 ? 556 : 572);
+    if (rest > 0) { c.fillStyle = '#F2C9D3'; c.font = '700 20px ' + F; c.fillText('상위 6건 · 외 ' + rest + '건', 40, 590); }
+    // 기사 목록
+    var x0 = 428, maxW = W - x0 - 48, rowH = shown.length > 4 ? 84 : 104, y0 = Math.round((H - shown.length * rowH) / 2);
+    shown.forEach(function (it, i) {
+      var y = y0 + i * rowH, mid = y + rowH / 2;
+      if (i) { c.fillStyle = '#ECE6E7'; c.fillRect(x0, y, maxW, 1); }
+      c.fillStyle = CR; c.font = '900 26px ' + F; c.fillText(('0' + (i + 1)).slice(-2), x0, mid + 9);
+      var x1 = x0 + 48, col = (COLORS[it.cat] || [CR])[0];
+      c.font = '700 15px ' + F; var cw = c.measureText(it.cat).width + 16;
+      c.fillStyle = col; c.fillRect(x1, mid - 30, cw, 23);
+      c.fillStyle = '#FFFFFF'; c.fillText(it.cat, x1 + 8, mid - 13);
+      c.fillStyle = '#16181D'; c.font = '700 23px ' + F;
+      c.fillText(fit(c, it.title.replace(/^\[[^\]]*\]\s*/, ''), maxW - 48), x1, mid + 22);
+    });
+    if (!shown.length) { c.fillStyle = '#5B6270'; c.font = '700 28px ' + F; c.fillText('아직 올라온 브리프가 없어요.', x0, H / 2); }
+    return canvas;
+  }
+
+  root.Brief = { CATS: CATS, buildPrompt: buildPrompt, drawCard: drawCard, COLORS: COLORS, parse: parse, classify: classify, topicsOf: topicsOf, makeId: makeId,
     dinfo: dinfo, DOW: DOW, nice: nice, esc: esc, cleanUrl: cleanUrl };
 })(typeof window !== 'undefined' ? window : globalThis);
