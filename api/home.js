@@ -7,7 +7,7 @@ export default async function handler(req) {
   const url = new URL(req.url);
   const origin = url.origin;
   const [html, items] = await Promise.all([
-    fetch(origin + '/index.html', { cache: 'no-store' }).then((r) => r.text()),
+    fetch(origin + '/app.html', { cache: 'no-store' }).then((r) => r.text()),
     loadData(origin).catch(() => [])
   ]);
   const { key, items: day } = pick(items, url.searchParams.get('d'));
