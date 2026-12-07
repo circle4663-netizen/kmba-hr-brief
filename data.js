@@ -1,6 +1,6 @@
 /* KMBA PEOPLE HR Issue Brief 데이터 — 관리자 페이지에서 자동 생성 */
 window.BRIEF_DATA = {
- "updated": "2026-12-07",
+ "updated": "2026-12-08",
  "items": [
   {
    "id": "20261207-1kq703p",
@@ -617,6 +617,38 @@ window.BRIEF_DATA = {
     "평가·보상",
     "정년연장"
    ]
+  }
+ ],
+ "categories": [
+  {
+   "id": "채용/이직",
+   "name": "채용/이직",
+   "color": "#0F7B6C"
+  },
+  {
+   "id": "근로문화",
+   "name": "근로문화",
+   "color": "#A15C07"
+  },
+  {
+   "id": "HR 정책/제도",
+   "name": "HR 정책/제도",
+   "color": "#6D28D9"
+  },
+  {
+   "id": "AI·기술과 HR",
+   "name": "AI·기술과 HR",
+   "color": "#2D5BE3"
+  },
+  {
+   "id": "글로벌 HR",
+   "name": "글로벌 HR",
+   "color": "#BE185D"
+  },
+  {
+   "id": "사건/사고",
+   "name": "노무/사건",
+   "color": "#C2410C"
   }
  ]
 };
