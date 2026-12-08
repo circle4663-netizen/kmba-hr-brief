@@ -429,7 +429,7 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
     var dates = work.items.map(function (i) { return i.date; }).filter(function (d, i, a) { return a.indexOf(d) === i; }).sort().reverse();
     $('stats').innerHTML = '<div class="stat">전체 기사<b>' + work.items.length + '건</b></div><div class="stat">브리프 날짜<b>' + dates.length + '일</b></div>' +
       '<div class="stat">최근 날짜<b>' + (dates[0] ? B.dinfo(dates[0]).long : '-') + '</b></div><div class="stat">마지막 업데이트<b>' + esc(work.updated || '-') + '</b></div>';
-    if (dates[0]) $('shareUrl').value = location.origin + '/?d=' + dates[0].slice(5).replace('-', '') + '&v=' + B.dayVer(work.items.filter(function (i) { return i.date === dates[0]; })); /* 내용이 바뀌면 주소가 바뀌어 카톡이 새로 읽음 */
+    if (dates[0]) $('shareUrl').value = location.origin + '/v2?d=' + dates[0].slice(5).replace('-', '') + '&v=' + B.dayVer(work.items.filter(function (i) { return i.date === dates[0]; })); /* 내용이 바뀌면 주소가 바뀌어 카톡이 새로 읽음 */
     var cur = $('fDate').value;
     $('fDate').innerHTML = '<option value="">전체</option>' + dates.map(function (d) { return '<option value="' + d + '">' + B.dinfo(d).long + '</option>'; }).join('');
     if (dates.indexOf(cur) >= 0) $('fDate').value = cur;

@@ -39,7 +39,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .kw button{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:4px 10px;font-size:12px;white-space:nowrap}
 .kw button:hover{background:rgba(255,255,255,.12)}
 /* filters */
-.flt{background:#fff;border-radius:16px;padding:4px 16px 14px;margin-top:12px;border:1px solid var(--line)}
+.flt{background:#fff;border-radius:16px;padding:4px 16px 14px;margin-top:4px;border:1px solid var(--line)}
 .lab{font-size:12px;font-weight:700;color:var(--muted);margin:12px 0 7px;display:flex;align-items:center;gap:8px}
 .lab .val{color:var(--ink);font-size:13px}
 .lab .act{margin-left:auto;background:none;border:0;color:var(--crimson);font-weight:700;font-size:12px;padding:2px 0}
@@ -94,6 +94,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .tagrow{display:flex;gap:6px;margin:8px 0 12px;flex-wrap:wrap}
 .btn{display:inline-block;background:var(--crimson);color:#fff;font-weight:700;font-size:13px;padding:9px 14px;border-radius:9px;text-decoration:none}
 .btn:hover{background:#6E0021;color:#fff}
+.qbar{margin:16px 0 0;background:#fff;border:1px solid var(--crimson);border-radius:12px;padding:10px 12px;font-size:13px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.qbar b{color:var(--crimson)}.qbar button{margin-left:auto;border:0;background:none;color:var(--muted);font-size:12px;font-weight:700}
 .more{display:block;width:100%;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px;font-weight:700;font-size:14px;margin:6px 0 0}
 .empty-box{background:#fff;border-radius:14px;padding:30px 16px;text-align:center;color:var(--muted);font-size:14px;border:1px solid var(--line)}
 .empty-box button{margin-top:10px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;font-weight:700}
@@ -107,7 +108,6 @@ footer{padding:28px 0 36px;color:#9AA0AB;font-size:12px;text-align:center}
 <label class="srch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9AA0AB" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="q" placeholder="제목·내용·키워드 검색" aria-label="기사 검색"></label>
 </div></header>
 <main class="wrap">
-<section class="hero" aria-live="polite"><div class="hd" id="hd"></div><div class="hh" id="hh"></div><div class="kw" id="kw"></div></section>
 <section class="flt" aria-label="걸러 보기">
 <div class="lab">기간 <span class="val" id="period"></span><button type="button" class="act" id="calBtn" aria-expanded="false">📅 달력</button></div>
 <div class="week" id="week"></div>
@@ -151,28 +151,6 @@ footer{padding:28px 0 36px;color:#9AA0AB;font-size:12px;text-align:center}
     return q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
   }
   function base() { return ITEMS.filter(function (it) { return inDates(it) && matchQ(it); }); }
-
-  /* 상단 요약 박스 */
-  function hero() {
-    var list = base();
-    var f = {}; list.forEach(function (i) { i.topics.forEach(function (t) { f[t] = (f[t] || 0) + 1; }); });
-    var kws = Object.keys(f).sort(function (a, b) { return f[b] - f[a]; }).slice(0, 4);
-    if (S.q) {
-      $('hd').textContent = '전체 기간에서 검색';
-      $('hh').innerHTML = '‘' + esc(S.q) + '’<br>검색 결과 ' + list.length + '건';
-      $('kw').innerHTML = '<button type="button" data-clearq="1">검색 지우기 ✕</button>';
-    } else if (!S.all && S.dates.length === 1) {
-      var di = B.dinfo(S.dates[0]);
-      $('hd').textContent = di.stamp;
-      $('hh').innerHTML = esc(di.full) + ',<br>HR 소식 ' + list.length + '건을 정리했어요';
-      $('kw').innerHTML = kws.length ? '<b>오늘의 키워드</b>' + kws.map(function (t) { return '<button type="button" data-topic="' + esc(t) + '"># ' + esc(t) + '</button>'; }).join('') : '';
-    } else {
-      var n = S.all ? KEYS.length : S.dates.length;
-      $('hd').textContent = S.all ? '전체 기간' : '선택한 날짜 ' + n + '일';
-      $('hh').innerHTML = (S.all ? '지금까지' : n + '일 동안') + '<br>HR 소식 ' + list.length + '건을 모았어요';
-      $('kw').innerHTML = kws.length ? '<b>많이 나온 키워드</b>' + kws.map(function (t) { return '<button type="button" data-topic="' + esc(t) + '"># ' + esc(t) + '</button>'; }).join('') : '';
-    }
-  }
 
   /* 기간: 이번 주 한 줄 + 달력 */
   function weekStart(k) { var d = parse(k); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
@@ -254,11 +232,11 @@ footer{padding:28px 0 36px;color:#9AA0AB;font-size:12px;text-align:center}
   function list() {
     var items = base().filter(function (i) { return (!S.cat || i.cat === S.cat) && (!S.topic || i.topics.indexOf(S.topic) >= 0); });
     if (!S.q && !S.all && !S.dates.length) { $('list').innerHTML = '<div class="sum"></div><div class="empty-box">위 기간에서 날짜를 골라 주세요.<br><button type="button" data-latest="1">최근 브리프 보기</button></div>'; return; }
-    if (!items.length) { $('list').innerHTML = '<div class="sum"></div><div class="empty-box">조건에 맞는 기사가 없어요.<br><button type="button" data-reset="1">조건 초기화</button></div>'; return; }
+    if (!items.length) { $('list').innerHTML = '<div class="sum"></div><div class="empty-box">' + (S.q ? '‘' + esc(S.q) + '’ 검색 결과가 없어요.' : '조건에 맞는 기사가 없어요.') + '<br><button type="button" data-reset="1">조건 초기화</button></div>'; return; }
     var byDate = {}, order = [];
     items.forEach(function (i) { if (!byDate[i.date]) { byDate[i.date] = []; order.push(i.date); } byDate[i.date].push(i); });
     order.sort().reverse();
-    var html = '', shown = 0, more = false;
+    var html = S.q ? '<div class="qbar" role="status">‘' + esc(S.q) + '’ 전체 기간 검색 결과 <b>' + items.length + '건</b><button type="button" data-clearq="1">검색 지우기 ✕</button></div>' : '', shown = 0, more = false;
     order.forEach(function (d) {
       if (shown >= S.show) { more = true; return; }
       var gs = B.groupItems(byDate[d]);
@@ -268,7 +246,7 @@ footer{padding:28px 0 36px;color:#9AA0AB;font-size:12px;text-align:center}
     if (more) html += '<button type="button" class="more" data-more="1">더 보기</button>';
     $('list').innerHTML = html;
   }
-  function render() { hero(); week(); cal(); chips(); list(); }
+  function render() { week(); cal(); chips(); list(); }
 
   function selectOnly(k) { S.all = false; S.dates = [k]; S.show = 30; S.open = {}; wkBase = weekStart(k); cy = +k.slice(0, 4); cm = +k.slice(5, 7); }
   document.addEventListener('click', function (e) {
