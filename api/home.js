@@ -7,7 +7,7 @@ export default async function handler(req) {
   const url = new URL(req.url);
   const origin = url.origin;
   const [html, items] = await Promise.all([
-    fetch(origin + '/app.html', { cache: 'no-store' }).then((r) => r.text()),
+    fetch(origin + (url.searchParams.get('page') === 'v2' ? '/v2.html' : '/app.html'), { cache: 'no-store' }).then((r) => r.text()),
     loadData(origin).catch(() => [])
   ]);
   const { key, items: day } = pick(items, url.searchParams.get('d'));
@@ -30,7 +30,7 @@ export default async function handler(req) {
     `<meta property="og:title" content="${esc(title)}">`,
     `<meta property="og:description" content="${esc(desc)}">`,
     img ? `<meta property="og:image" content="${esc(img)}">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">` : '',
-    `<meta property="og:url" content="${esc(origin + '/' + (di ? '?d=' + di.q : ''))}">`,
+    `<meta property="og:url" content="${esc(origin + (url.searchParams.get('page') === 'v2' ? '/v2' : '/') + (di ? '?d=' + di.q : ''))}">`,
     `<meta name="twitter:card" content="summary_large_image">`,
     `<meta name="description" content="${esc(desc)}">`
   ].filter(Boolean).join('\n');
