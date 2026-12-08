@@ -101,6 +101,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .more{display:block;width:100%;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px;font-weight:700;font-size:14px;margin:6px 0 0}
 .empty-box{background:#fff;border-radius:14px;padding:30px 16px;text-align:center;color:var(--muted);font-size:14px;border:1px solid var(--line)}
 .empty-box button{margin-top:10px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;font-weight:700}
+@media (max-width:640px){.flt:not(.has-topic) #topLab,.flt:not(.has-topic) #tops{display:none}}
 footer{padding:28px 0 36px;color:#9AA0AB;font-size:12px;text-align:center}
 @media (min-width:700px){.hh{font-size:26px}.tt{font-size:16px}}
 </style>
@@ -200,6 +201,7 @@ footer{padding:28px 0 36px;color:#9AA0AB;font-size:12px;text-align:center}
     var tops = Object.keys(f).sort(function (a, b) { return f[b] - f[a]; }).slice(0, 14);
     if (S.topic && tops.indexOf(S.topic) < 0) tops.unshift(S.topic);
     $('topLab').hidden = $('tops').hidden = !tops.length;
+    document.querySelector('.flt').classList.toggle('has-topic', !!S.topic); /* 모바일: 주제는 기사 태그를 눌렀을 때만 보임(해제용) */
     $('tops').innerHTML = tops.map(function (t) { return '<button type="button" class="tag' + (S.topic === t ? ' on' : '') + '" data-topic="' + esc(t) + '"># ' + esc(t) + '</button>'; }).join('');
   }
 
