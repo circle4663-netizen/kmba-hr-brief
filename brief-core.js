@@ -372,28 +372,46 @@
     var ready = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('900 24px "Noto Sans KR"'), document.fonts.load('700 24px "Noto Sans KR"')]).catch(function () {}) : Promise.resolve();
     return ready.then(function () { return drawCard(document.createElement('canvas'), key, items, list).toDataURL('image/png').split(',')[1]; });
   }
-  function putFile(path, b64, message) {
-    return ghApi('/contents/' + path + '?ref=' + encodeURIComponent(branch())).then(function (j) { return j.sha; }, function (e) { if (e.status === 404) return null; throw e; })
-      .then(function (sha) { var body = { message: message, content: b64, branch: branch() }; if (sha) body.sha = sha; return ghApi('/contents/' + path, { method: 'PUT', body: body }); });
+  /* 여러 파일을 커밋 1개로 올림 (Vercel 무료 플랜은 하루 배포 100회 제한 — 파일마다 커밋하면 금방 넘침) */
+  function commitFiles(files, message) {
+    var br = encodeURIComponent(branch()), head;
+    return ghApi('/git/ref/heads/' + br).then(function (ref) {
+      head = ref.object.sha;
+      return ghApi('/git/commits/' + head);
+    }).then(function (cm) {
+      return files.reduce(function (p, f) {
+        return p.then(function (acc) {
+          return ghApi('/git/blobs', { method: 'POST', body: { content: f.b64, encoding: 'base64' } }).then(function (b) { acc.push({ path: f.path, mode: '100644', type: 'blob', sha: b.sha }); return acc; });
+        });
+      }, Promise.resolve([])).then(function (tree) {
+        return ghApi('/git/trees', { method: 'POST', body: { base_tree: cm.tree.sha, tree: tree } });
+      });
+    }).then(function (t) {
+      return ghApi('/git/commits', { method: 'POST', body: { message: message, tree: t.sha, parents: [head] } });
+    }).then(function (c) {
+      return ghApi('/git/refs/heads/' + br, { method: 'PATCH', body: { sha: c.sha } }).catch(function (e) { if (e.status === 422) e.status = 409; throw e; });
+    });
   }
-  function updateOg(dates, data) {
+  function ogFiles(dates, data) {
     var g = byDate(data), list = cats(data);
     return dates.filter(function (k) { return g[k] && g[k].length; }).reduce(function (p, k) {
-      return p.then(function () { return pngBase64(k, g[k], list).then(function (b64) { return putFile('og/' + k.replace(/-/g, '') + '.png', b64, '카톡 미리보기 이미지: ' + k); }); });
-    }, Promise.resolve());
+      return p.then(function (acc) { return pngBase64(k, g[k], list).then(function (b64) { acc.push({ path: 'og/' + k.replace(/-/g, '') + '.png', b64: b64 }); return acc; }); });
+    }, Promise.resolve([]));
   }
-  /* 항상 최신본을 받아 그 위에 변경을 적용해 올림 → { res, data, ogError } */
+  function updateOg(dates, data) {
+    return ogFiles(dates, data).then(function (files) { if (files.length) return commitFiles(files, '카톡 미리보기 이미지 ' + files.length + '개 다시 만들기'); });
+  }
+  /* 항상 최신본을 받아 그 위에 변경을 적용해 올림 (data.js + 미리보기 이미지를 커밋 1개로) → { res, data, ogError } */
   function publish(mutate, label) {
     return fetchRemote().then(function (r) {
       var before = JSON.parse(JSON.stringify(r.data)), next = mutate(JSON.parse(JSON.stringify(r.data)));
       var d = new Date(); next.updated = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
       next.items.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
       var body = '/* KMBA PEOPLE HR Issue Brief 데이터 — 관리자 페이지에서 자동 생성 */\nwindow.BRIEF_DATA = ' + JSON.stringify(next, null, 1) + ';\n';
-      var changed = changedDates(before, next);
-      return ghApi('/contents/data.js', { method: 'PUT', body: { message: label, content: b64enc(body), sha: r.sha, branch: branch() } })
-        .then(function (res) {
-          return updateOg(changed, next).then(function () { return { res: res, data: next }; }, function (e) { return { res: res, data: next, ogError: e }; });
-        });
+      var dataFile = { path: 'data.js', b64: b64enc(body) }, ogErr = null;
+      return ogFiles(changedDates(before, next), next).catch(function (e) { ogErr = e; return []; })
+        .then(function (pngs) { return commitFiles([dataFile].concat(pngs), label); })
+        .then(function (res) { return { res: res, data: next, ogError: ogErr }; });
     });
   }
   var GH = { KEY: GKEY, cfg: ghCfg, on: ghOn, api: ghApi, err: ghErr, fetchRemote: fetchRemote, publish: publish, updateOg: updateOg, byDate: byDate, parseDataJs: parseDataJs };
