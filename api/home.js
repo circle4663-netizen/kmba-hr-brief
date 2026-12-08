@@ -14,20 +14,26 @@ export default async function handler(req) {
   const di = key ? dinfo(key) : null;
   const title = 'KMBA PEOPLE HR Issue Brief' + (di ? ' · ' + di.short : '');
   const desc = description(day);
-  const v = key ? key.replace(/-/g, '') + '-' + day.length : 'none';
-  const img = `${origin}/api/og?d=${di ? di.q : ''}&v=${v}`;
+  // 내용이 바뀌면 주소도 바뀌게(카톡이 예전 이미지를 계속 쓰지 않도록): 제목·짧은 제목·카테고리로 만든 짧은 값
+  let hv = 0; const sig = day.map((i) => (i.short || '') + '|' + i.title + '|' + i.cat).join('#') + '|og2';
+  for (let k = 0; k < sig.length; k++) hv = ((hv << 5) - hv + sig.charCodeAt(k)) | 0;
+  const v = key ? key.replace(/-/g, '') + '-' + (hv >>> 0).toString(36) : 'none';
+  let img = '';
+  if (key) {
+    const png = `/og/${key.replace(/-/g, '')}.png`;
+    const ok = await fetch(origin + png, { method: 'HEAD', cache: 'no-store' }).then((r) => r.ok).catch(() => false);
+    if (ok) img = `${origin}${png}?v=${v}`;
+  }
   const meta = [
     `<meta property="og:type" content="website">`,
     `<meta property="og:site_name" content="KMBA PEOPLE HR Issue Brief">`,
     `<meta property="og:title" content="${esc(title)}">`,
     `<meta property="og:description" content="${esc(desc)}">`,
-    `<meta property="og:image" content="${esc(img)}">`,
-    `<meta property="og:image:width" content="1200">`,
-    `<meta property="og:image:height" content="630">`,
+    img ? `<meta property="og:image" content="${esc(img)}">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">` : '',
     `<meta property="og:url" content="${esc(origin + '/' + (di ? '?d=' + di.q : ''))}">`,
     `<meta name="twitter:card" content="summary_large_image">`,
     `<meta name="description" content="${esc(desc)}">`
-  ].join('\n');
+  ].filter(Boolean).join('\n');
   const out = html
     .replace(/<meta (property="og:[^"]+"|name="twitter:[^"]+"|name="description")[^>]*>\n?/g, '')
     .replace('</head>', meta + '\n</head>');
