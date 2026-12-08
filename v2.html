@@ -14,6 +14,7 @@
 <style>
 :root{--crimson:#8B0029;--ink:#16181D;--muted:#5B6270;--line:#ECE6E7;--bg:#F7F5F6;--chip:#F4F1F2}
 *{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',sans-serif;word-break:keep-all;overflow-wrap:break-word;line-break:strict}
 button{font-family:inherit;color:inherit;cursor:pointer}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--crimson);outline-offset:2px}
@@ -21,7 +22,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .wrap{max-width:760px;margin:0 auto;padding:0 16px}
 /* header */
 .top{background:#fff;padding:14px 0 14px}
-.logo{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--crimson);font-size:18px}
+.logo{flex:0 0 auto;display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--crimson);font-size:18px}
 .logo b{font-weight:900;white-space:nowrap}.logo span{font-weight:500;white-space:nowrap}.logo{min-width:0}
 @media (max-width:420px){.logo{gap:7px}.mark{width:30px;height:30px;flex-basis:30px}}
 .mark{width:30px;height:30px;border-radius:8px;background:var(--crimson);display:flex;align-items:center;justify-content:center;flex:0 0 30px}
@@ -107,7 +108,7 @@ footer{padding:28px 0 36px;color:#9AA0AB;font-size:12px;text-align:center}
 <body>
 <header class="top"><div class="wrap">
 <div class="toprow"><a class="logo" href="v2" aria-label="KMBA PEOPLE HR Issue Brief 처음으로"><span class="mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span><span class="wm"><b>KMBA PEOPLE</b><span>HR Issue Brief</span></span></a>
-<label class="srch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9AA0AB" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="q" placeholder="제목·내용·키워드 검색" aria-label="기사 검색"></label></div>
+<label class="srch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9AA0AB" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="q" placeholder="기사 검색" aria-label="기사 검색"></label></div>
 </div></header>
 <main class="wrap">
 <section class="flt" aria-label="걸러 보기">
