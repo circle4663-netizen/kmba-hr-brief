@@ -398,6 +398,6 @@
   }
   var GH = { KEY: GKEY, cfg: ghCfg, on: ghOn, api: ghApi, err: ghErr, fetchRemote: fetchRemote, publish: publish, updateOg: updateOg, byDate: byDate, parseDataJs: parseDataJs };
 
-  root.Brief = { shortLen: shortLen, CATS: CATS, buildPrompt: buildPrompt, relPrompt: relPrompt, drawCard: drawCard, cats: cats, catOf: catOf, soft: soft, GH: GH, COLORS: COLORS, parse: parse, classify: classify, topicsOf: topicsOf, makeId: makeId,
+  root.Brief = { dayVer: function (items) { var hv = 0, sig = items.map(function (i) { return (i.short || '') + '|' + i.title + '|' + i.cat; }).join('#') + '|og2'; for (var k = 0; k < sig.length; k++) hv = ((hv << 5) - hv + sig.charCodeAt(k)) | 0; return (hv >>> 0).toString(36); }, shortLen: shortLen, CATS: CATS, buildPrompt: buildPrompt, relPrompt: relPrompt, drawCard: drawCard, cats: cats, catOf: catOf, soft: soft, GH: GH, COLORS: COLORS, parse: parse, classify: classify, topicsOf: topicsOf, makeId: makeId,
     dinfo: dinfo, stripIssue: stripIssue, groupItems: groupItems, similarity: similarity, findSimilar: findSimilar, addRelated: addRelated, DOW: DOW, nice: nice, esc: esc, cleanUrl: cleanUrl };
 })(typeof window !== 'undefined' ? window : globalThis);
