@@ -887,19 +887,9 @@ window.BRIEF_DATA = {
  ],
  "categories": [
   {
-   "id": "채용/이직",
-   "name": "채용/이직",
-   "color": "#0F7B6C"
-  },
-  {
-   "id": "근로문화",
-   "name": "근로문화",
-   "color": "#A15C07"
-  },
-  {
-   "id": "HR 정책/제도",
-   "name": "HR 정책/제도",
-   "color": "#6D28D9"
+   "id": "사건/사고",
+   "name": "노무·사건",
+   "color": "#C2410C"
   },
   {
    "id": "AI·기술과 HR",
@@ -907,14 +897,24 @@ window.BRIEF_DATA = {
    "color": "#2D5BE3"
   },
   {
+   "id": "HR 정책/제도",
+   "name": "HR 정책·제도",
+   "color": "#6D28D9"
+  },
+  {
+   "id": "근로문화",
+   "name": "근로문화",
+   "color": "#A15C07"
+  },
+  {
    "id": "글로벌 HR",
    "name": "글로벌 HR",
    "color": "#BE185D"
   },
   {
-   "id": "사건/사고",
-   "name": "노무/사건",
-   "color": "#C2410C"
+   "id": "채용/이직",
+   "name": "채용·이직",
+   "color": "#0F7B6C"
   }
  ]
 };
