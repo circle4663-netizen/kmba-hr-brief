@@ -326,6 +326,7 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
         (it.dup ? '<span class="tag">이미 있음</span>' : '') + '</div><div class="item-title">' + esc(it.title) + '</div>' + grp +
         '<ul class="item-pts">' + it.points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' +
         '<label class="field" style="flex:1 1 100%">주제 태그<input type="text" value="' + esc(it.topics.join(', ')) + '" data-pi="' + i + '" data-f="topics"></label>' +
+        '<label class="field" style="flex:1 1 100%">카톡 썸네일용 짧은 제목 <span style="font-weight:400;color:#9AA0AB">(비워 두면 자동)</span><input type="text" maxlength="30" value="' + esc(it.short || '') + '" placeholder="' + esc(B.shortLen(it) || '제목이 길어서 끝이 잘려요 — 짧게 적어 주세요') + '" data-pi="' + i + '" data-f="short"></label>' +
         '<div class="item-meta">' + esc(it.src || '매체 없음') + ' · ' + esc(it.url || '링크 없음') + '</div>' + rel + simBox + '</div>';
     }).join('');
     var p = plan();
@@ -366,10 +367,11 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
     if (f === 'cat') it.cat = el.value;
     if (f === 'date') it.date = el.value;
     if (f === 'topics') it.topics = el.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    if (f === 'short') { if (el.value.trim()) it.short = el.value.trim(); else delete it.short; }
     if (f === 'link') it.link = el.checked;
     if (f === 'simlink') it.simLink = el.value === '1';
     if (f === 'date') detectSimilar();
-    if (f !== 'topics') renderPreview();
+    if (f !== 'topics' && f !== 'short') renderPreview();
   });
 
   /* ---------- 2. 추가 ---------- */
@@ -435,7 +437,7 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
     $('fCount').textContent = rows.length + '건 표시';
     $('tbody').innerHTML = rows.map(function (it) {
       return '<tr><td style="white-space:nowrap">' + it.date.slice(5).replace('-', '/') + '</td><td>' + catSelect(it.cat, 'data-id="' + it.id + '" data-f="cat"') + '</td>' +
-        '<td style="min-width:240px">' + esc(it.title) + '<div class="item-meta">' + esc(it.src) + (it.related && it.related.length ? ' · 연관 기사 ' + it.related.length + '건 (' + esc(relLabel(it.related)) + ')' : '') + (it.issue ? ' · <span class="relchip" style="margin:0">이슈 묶음</span>' : '') + '</div></td>' +
+        '<td style="min-width:240px">' + esc(it.title) + '<input type="text" maxlength="30" style="margin-top:6px;font-size:12px" value="' + esc(it.short || '') + '" placeholder="썸네일 제목: ' + esc(B.shortLen(it) || '길어서 잘려요 — 짧게 적어 주세요') + '" data-id="' + it.id + '" data-f="short" aria-label="썸네일용 짧은 제목"><div class="item-meta">' + esc(it.src) + (it.related && it.related.length ? ' · 연관 기사 ' + it.related.length + '건 (' + esc(relLabel(it.related)) + ')' : '') + (it.issue ? ' · <span class="relchip" style="margin:0">이슈 묶음</span>' : '') + '</div></td>' +
         '<td style="min-width:190px"><input type="text" value="' + esc(it.topics.join(', ')) + '" data-id="' + it.id + '" data-f="topics" aria-label="주제 태그"></td>' +
         '<td><button class="del" type="button" data-del="' + it.id + '">삭제</button></td></tr>';
     }).join('');
@@ -452,6 +454,7 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
     var it = work.items.filter(function (i) { return i.id === id; })[0]; if (!it) return;
     edits[id] = edits[id] || {};
     if (el.getAttribute('data-f') === 'cat') { it.cat = el.value; edits[id].cat = el.value; }
+    else if (el.getAttribute('data-f') === 'short') { var v = el.value.trim(); if (v) it.short = v; else delete it.short; edits[id].short = v; }
     else { it.topics = el.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean); edits[id].topics = it.topics; }
     saveWork(); setDirty(true);
     msg('workMsg', ghOn() ? '수정했어요. <b>수정 내용 사이트에 반영</b>을 누르면 사이트에 적용돼요.' : '작업본에 저장했어요. 자동 반영이 꺼져 있어요.', 'warn');
@@ -471,7 +474,7 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
     }
   });
   function applyEdits(d) {
-    d.items.forEach(function (i) { var x = edits[i.id]; if (!x) return; if (x.cat) i.cat = x.cat; if (x.topics) i.topics = x.topics; });
+    d.items.forEach(function (i) { var x = edits[i.id]; if (!x) return; if (x.cat) i.cat = x.cat; if (x.topics) i.topics = x.topics; if (x.short != null) { if (x.short) i.short = x.short; else delete i.short; } });
   }
   $('pushBtn').onclick = function () {
     $('pushBtn').disabled = true; msg('workMsg', '사이트에 반영하는 중이에요…', 'warn');

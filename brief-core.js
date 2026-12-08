@@ -243,12 +243,13 @@
       '- 헤드라인은 기사 원래 제목을 그대로, 헤드라인 바로 다음 줄에 "#이슈: ' + issueName + '"을 꼭 똑같이 적어줘.',
       '- 요약은 기사마다 정확히 3줄, 각 줄은 "º "로 시작하고 "~함", "~임", "~됨" 같은 개조식으로 끝내줘.',
       '- 출처 줄의 신문명과 링크는 아래 목록 그대로 써줘. 기사 사이는 빈 줄 하나.',
+      '- 링크를 열 수 없는 기사는 내용을 지어내지 말고, 그 기사 자리에 "원문 확인 불가: 매체명"이라고만 적어줘.',
       '',
       '[참고: 이미 정리된 대표 기사]',
       '■' + it.title, it.points.map(function (p) { return 'º ' + p; }).join('\n'), '*(' + (it.src || '') + ') ' + (it.url || ''),
       '',
-      '[요약할 기사 링크]',
-      rels.map(function (r) { return '*(' + (r.src || '매체') + ') ' + r.url; }).join('\n')
+      '[요약할 기사 링크] (링크 아래에 기사 본문을 붙여 넣으면 그 본문으로 요약해줘)',
+      rels.map(function (r) { return '*(' + (r.src || '매체') + ') ' + r.url + '\n(여기에 본문 붙여 넣기 — 선택)'; }).join('\n\n')
     ].join('\n');
   }
 
@@ -259,6 +260,18 @@
     while (s.length > 1 && ctx.measureText(s + '…').width > max) s = s.slice(0, -1);
     return s.replace(/[\s,·…]+$/, '') + '…';
   }
+  /* 썸네일용 짧은 제목: 직접 적은 짧은 제목(it.short) → 원래 제목 → '…' 앞/뒤 구절 → 그래도 길면 끝을 줄임 */
+  function shortHead(it, fits, firstOnly) {
+    if (it.short) return it.short;
+    var t = String(it.title || '').replace(/^\[[^\]]*\]\s*/, '').trim();
+    if (fits(t)) return t;
+    var parts = t.split(/\s*(?:…|\.\.\.|⋯)\s*/).map(function (p) { return p.trim(); }).filter(function (p) { return p.replace(/["“”'‘’]/g, '').length >= 6; });
+    if (parts.length > 1) {
+      for (var i = 0; i < (firstOnly ? 1 : parts.length); i++) { var p = parts[i]; var q = p; if ((p.match(/["“”]/g) || []).length % 2) q = /^["“”]/.test(p) ? p.slice(1) : /["“”]$/.test(p) ? p.slice(0, -1) : p + '"'; if (fits(q)) return q; }
+    }
+    return null;
+  }
+  function shortLen(it) { return shortHead(it, function (s) { return s.length <= 23; }, true) || shortHead(it, function (s) { return s.length <= 30; }) || ''; }
   function drawCard(canvas, key, items, list) {
     list = list || cats(null);
     var W = 1200, H = 630, CR = '#8B0029', F = '"Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
@@ -289,8 +302,10 @@
       c.font = '700 15px ' + F; var cw = c.measureText(ct.name).width + 16;
       c.fillStyle = col; c.fillRect(x1, mid - 30, cw, 23);
       c.fillStyle = '#FFFFFF'; c.fillText(ct.name, x1 + 8, mid - 13);
-      c.fillStyle = '#16181D'; c.font = '700 23px ' + F;
-      c.fillText(fit(c, it.title.replace(/^\[[^\]]*\]\s*/, ''), maxW - 48), x1, mid + 22);
+      c.fillStyle = '#16181D'; c.font = '700 25px ' + F;
+      /* 카톡 썸네일은 작게 보이니 한눈에 읽히도록 짧은 구절 우선(약 22자 폭) */
+      var lim = maxW - 48, soft = Math.min(lim, 560), sh = shortHead(it, function (s) { return c.measureText(s).width <= soft; }, true) || shortHead(it, function (s) { return c.measureText(s).width <= lim; });
+      c.fillText(fit(c, sh || it.title.replace(/^\[[^\]]*\]\s*/, ''), lim), x1, mid + 22);
     });
     if (!shown.length) { c.fillStyle = '#5B6270'; c.font = '700 28px ' + F; c.fillText('아직 올라온 브리프가 없어요.', x0, H / 2); }
     return canvas;
@@ -383,6 +398,6 @@
   }
   var GH = { KEY: GKEY, cfg: ghCfg, on: ghOn, api: ghApi, err: ghErr, fetchRemote: fetchRemote, publish: publish, updateOg: updateOg, byDate: byDate, parseDataJs: parseDataJs };
 
-  root.Brief = { CATS: CATS, buildPrompt: buildPrompt, relPrompt: relPrompt, drawCard: drawCard, cats: cats, catOf: catOf, soft: soft, GH: GH, COLORS: COLORS, parse: parse, classify: classify, topicsOf: topicsOf, makeId: makeId,
+  root.Brief = { shortLen: shortLen, CATS: CATS, buildPrompt: buildPrompt, relPrompt: relPrompt, drawCard: drawCard, cats: cats, catOf: catOf, soft: soft, GH: GH, COLORS: COLORS, parse: parse, classify: classify, topicsOf: topicsOf, makeId: makeId,
     dinfo: dinfo, stripIssue: stripIssue, groupItems: groupItems, similarity: similarity, findSimilar: findSimilar, addRelated: addRelated, DOW: DOW, nice: nice, esc: esc, cleanUrl: cleanUrl };
 })(typeof window !== 'undefined' ? window : globalThis);
