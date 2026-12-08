@@ -47,7 +47,7 @@ export function description(items) {
   const parts = [];
   let len = 0;
   for (const it of items) {
-    const t = shortTitle(it.title, 26);
+    const t = it.short || shortTitle(it.title, 26);
     if (parts.length && len + t.length > 70) break;
     parts.push(t); len += t.length + 3;
   }
