@@ -1,8 +1,17 @@
 {
   "rewrites": [
-    { "source": "/", "destination": "/api/home" }
+    {
+      "source": "/",
+      "destination": "/api/home"
+    },
+    {
+      "source": "/v2",
+      "destination": "/v2.html"
+    }
   ],
   "functions": {
-    "api/summarize.js": { "maxDuration": 60 }
+    "api/summarize.js": {
+      "maxDuration": 60
+    }
   }
 }

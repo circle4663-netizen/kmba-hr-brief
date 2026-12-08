@@ -71,7 +71,9 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .more{font-size:15px;font-weight:700;color:var(--ink);text-decoration:none;padding-bottom:6px;border-bottom:2px solid var(--ink)}
 .ctrl{display:flex;align-items:center;gap:14px;margin-top:6px}
 .circle{width:44px;height:44px;border-radius:50%;border:1px solid #ECE6E7;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.dots{display:flex;gap:4px}
+.dots{display:flex;gap:4px;order:-1;flex:1 1 auto;min-width:0;overflow:hidden}
+.circle{flex:0 0 44px}
+@media (max-width:640px){.dots button{width:16px}.circle{width:40px;height:40px;flex-basis:40px}.ctrl{gap:8px}}
 .dots button{width:24px;height:24px;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .dots span{height:8px;width:8px;border-radius:999px;background:#C9C2C4;transition:width .3s}
 .dots button[aria-current=true] span{width:22px;background:var(--ink)}
@@ -342,6 +344,7 @@ footer .wrap{padding:24px;display:flex;flex-wrap:wrap;justify-content:space-betw
       var a = sl[k].querySelector('a'); if (k === idx) a.removeAttribute('tabindex'); else a.setAttribute('tabindex', '-1');
     }
     var ds = $('dots').children; for (var j = 0; j < ds.length; j++) { if (j === idx) ds[j].setAttribute('aria-current', 'true'); else ds[j].removeAttribute('aria-current'); }
+    var dc = $('dots'), da = ds[idx]; if (da && dc.scrollWidth > dc.clientWidth) dc.scrollLeft = Math.max(0, da.offsetLeft - dc.offsetLeft - dc.clientWidth / 2);
   }
   function startTimer() { clearInterval(timer); timer = setInterval(function () { moveSlide(S.idx + 1); }, 4500); }
 
