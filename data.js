@@ -130,7 +130,7 @@ window.BRIEF_DATA = {
    ],
    "src": "",
    "url": "https://n.news.naver.com/article/025/0003570832",
-   "cat": "사건/사고",
+   "cat": "Trend",
    "topics": [
     "평가 방식"
    ]
@@ -278,7 +278,7 @@ window.BRIEF_DATA = {
    ],
    "src": "연합뉴스",
    "url": "https://n.news.naver.com/mnews/article/001/0016484031",
-   "cat": "근로문화",
+   "cat": "HR 정책/제도",
    "topics": [],
    "issue": "i20261208-1k84pyx"
   },
@@ -293,7 +293,7 @@ window.BRIEF_DATA = {
    ],
    "src": "한겨레",
    "url": "https://n.news.naver.com/mnews/article/028/0002835698",
-   "cat": "근로문화",
+   "cat": "HR 정책/제도",
    "topics": [],
    "issue": "i20261208-1k84pyx"
   },
@@ -308,7 +308,7 @@ window.BRIEF_DATA = {
    ],
    "src": "중앙일보",
    "url": "https://n.news.naver.com/mnews/article/025/0003570629",
-   "cat": "근로문화",
+   "cat": "HR 정책/제도",
    "topics": [],
    "issue": "i20261208-1k84pyx"
   },
@@ -323,7 +323,7 @@ window.BRIEF_DATA = {
    ],
    "src": "연합뉴스",
    "url": "https://n.news.naver.com/mnews/article/001/0016484491",
-   "cat": "HR 정책/제도",
+   "cat": "사건/사고",
    "topics": [
     "근로감독",
     "평가·보상"
@@ -341,7 +341,7 @@ window.BRIEF_DATA = {
    ],
    "src": "한겨레",
    "url": "https://n.news.naver.com/mnews/article/028/0002835709",
-   "cat": "HR 정책/제도",
+   "cat": "사건/사고",
    "topics": [
     "근로감독",
     "근로기준법"
@@ -359,7 +359,7 @@ window.BRIEF_DATA = {
    ],
    "src": "조선일보",
    "url": "https://n.news.naver.com/article/023/0004014010",
-   "cat": "HR 정책/제도",
+   "cat": "사건/사고",
    "topics": [
     "근로감독"
    ]
@@ -434,7 +434,7 @@ window.BRIEF_DATA = {
    ],
    "src": "전자신문",
    "url": "https://n.news.naver.com/article/030/0003494091",
-   "cat": "채용/이직",
+   "cat": "사건/사고",
    "topics": [],
    "issue": "i20261208-1u01agd"
   },
@@ -449,7 +449,7 @@ window.BRIEF_DATA = {
    ],
    "src": "한국경제",
    "url": "https://n.news.naver.com/mnews/article/015/0005362169",
-   "cat": "채용/이직",
+   "cat": "사건/사고",
    "topics": [
     "노사관계",
     "평가·보상"
@@ -497,7 +497,7 @@ window.BRIEF_DATA = {
    ],
    "src": "연합뉴스",
    "url": "https://n.news.naver.com/mnews/article/001/0016482605",
-   "cat": "사건/사고",
+   "cat": "근로문화",
    "topics": [
     "직장 내 괴롭힘",
     "평가·보상"
@@ -578,7 +578,7 @@ window.BRIEF_DATA = {
    ],
    "src": "전자신문",
    "url": "https://www.etnews.com/20261203000275",
-   "cat": "AI·기술과 HR",
+   "cat": "Trend",
    "topics": [
     "조직개편",
     "AX 전략",
