@@ -970,7 +970,7 @@ window.BRIEF_DATA = {
    ],
    "src": "",
    "url": "https://n.news.naver.com/mnews/article/011/0004687432",
-   "cat": "채용/이직",
+   "cat": "사건/사고",
    "topics": []
   },
   {
@@ -1082,7 +1082,7 @@ window.BRIEF_DATA = {
    ],
    "src": "",
    "url": "https://www.yna.co.kr/view/AKR20261126040800530",
-   "cat": "HR 정책/제도",
+   "cat": "사건/사고",
    "topics": []
   },
   {
@@ -1110,7 +1110,7 @@ window.BRIEF_DATA = {
    ],
    "src": "",
    "url": "https://n.news.naver.com/mnews/article/422/0000930367",
-   "cat": "채용/이직",
+   "cat": "사건/사고",
    "topics": [
     "노사관계"
    ]
@@ -1126,7 +1126,7 @@ window.BRIEF_DATA = {
    ],
    "src": "",
    "url": "https://n.news.naver.com/mnews/article/031/0001078882",
-   "cat": "채용/이직",
+   "cat": "사건/사고",
    "topics": [
     "노사관계"
    ]
