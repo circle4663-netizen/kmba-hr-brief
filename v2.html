@@ -102,6 +102,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .empty-box{background:#fff;border-radius:14px;padding:30px 16px;text-align:center;color:var(--muted);font-size:14px;border:1px solid var(--line)}
 .empty-box button{margin-top:10px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;font-weight:700}
 @media (max-width:640px){.flt:not(.has-topic) #topLab,.flt:not(.has-topic) #tops{display:none}}
+.wx{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--ink);background:#F4F1F2;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.wx[hidden]{display:none}.wx i{font-style:normal;font-size:14px}.wx em{font-style:normal;color:var(--muted);font-weight:500}
 footer{padding:28px 0 36px;color:#9AA0AB;font-size:12px;text-align:center}
 @media (min-width:700px){.hh{font-size:26px}.tt{font-size:16px}}
 </style>
@@ -113,7 +115,7 @@ footer{padding:28px 0 36px;color:#9AA0AB;font-size:12px;text-align:center}
 </div></header>
 <main class="wrap">
 <section class="flt" aria-label="걸러 보기">
-<div class="lab">기간 <span class="val" id="period"></span><button type="button" class="act" id="calBtn" aria-expanded="false">📅 달력</button></div>
+<div class="lab">기간 <span class="val" id="period"></span><span class="wx" id="wx" hidden></span><button type="button" class="act" id="calBtn" aria-expanded="false">📅 달력</button></div>
 <div class="week" id="week"></div>
 <div class="cal" id="cal" hidden></div>
 <div class="lab">카테고리</div><div class="scr" id="cats"></div>
@@ -171,9 +173,10 @@ footer{padding:28px 0 36px;color:#9AA0AB;font-size:12px;text-align:center}
     var p;
     if (S.all) p = '전체 기간';
     else if (!S.dates.length) p = '날짜를 골라 주세요';
-    else if (S.dates.length === 1) p = B.dinfo(S.dates[0]).long;
+    else if (S.dates.length === 1) p = B.dinfo(S.dates[0]).m + '월 ' + B.dinfo(S.dates[0]).d + '일 (' + DOW[B.dinfo(S.dates[0]).wd] + ')';
     else { var s = S.dates.slice().sort(); p = B.dinfo(s[0]).m + '/' + B.dinfo(s[0]).d + ' 외 ' + (s.length - 1) + '일'; }
     $('period').textContent = p;
+    weather();
   }
   function cal() {
     var box = $('cal'); box.hidden = !S.cal; $('calBtn').setAttribute('aria-expanded', S.cal);
@@ -188,6 +191,39 @@ footer{padding:28px 0 36px;color:#9AA0AB;font-size:12px;text-align:center}
     }
     box.innerHTML = '<div class="cal-h"><button type="button" data-mon="-1" aria-label="이전 달"' + (ymv <= minv ? ' disabled' : '') + '>‹</button><span>' + cy + '년 ' + cm + '월</span><button type="button" data-mon="1" aria-label="다음 달"' + (ymv >= maxv ? ' disabled' : '') + '>›</button></div>' +
       '<div class="grid">' + g + '</div><div class="cal-f"><button type="button" data-cal="all">전체 기간</button><button type="button" data-cal="none">전체 해제</button><button type="button" data-cal="close">닫기</button></div>';
+  }
+
+  /* 오늘 날씨 (서울, Open-Meteo — 가입·키 없이 무료). 오늘 날짜 하나를 볼 때만 보임 */
+  var WX = null, wxTried = false;
+  function todayKey() { var d = new Date(Date.now() + (new Date().getTimezoneOffset() + 540) * 60000); return key(d); }
+  function wxIcon(c, day) {
+    if (c === 0) return [day ? '☀️' : '🌙', '맑음'];
+    if (c <= 2) return [day ? '🌤️' : '☁️', '구름 조금'];
+    if (c === 3) return ['☁️', '흐림'];
+    if (c === 45 || c === 48) return ['🌫️', '안개'];
+    if ((c >= 71 && c <= 77) || c === 85 || c === 86) return ['❄️', '눈'];
+    if (c >= 95) return ['⛈️', '뇌우'];
+    if (c >= 51) return ['🌧️', '비'];
+    return ['🌡️', ''];
+  }
+  function weather() {
+    var el = $('wx'), show = !S.q && !S.all && S.dates.length === 1 && S.dates[0] === todayKey();
+    if (!show) { el.hidden = true; return; }
+    if (WX) {
+      var ic = wxIcon(WX.code, WX.day);
+      el.innerHTML = '<i role="img" aria-label="' + ic[1] + '">' + ic[0] + '</i>' + WX.now + '° <em>' + WX.min + '°/' + WX.max + '° · 서울</em>';
+      el.title = '서울 ' + ic[1] + ', 지금 ' + WX.now + '도, 최저 ' + WX.min + '도, 최고 ' + WX.max + '도';
+      el.hidden = false; return;
+    }
+    el.hidden = true;
+    if (wxTried) return; wxTried = true;
+    fetch('https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FSeoul&forecast_days=1')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j || !j.current || !j.daily) return;
+        WX = { now: Math.round(j.current.temperature_2m), code: j.current.weather_code, day: j.current.is_day !== 0, min: Math.round(j.daily.temperature_2m_min[0]), max: Math.round(j.daily.temperature_2m_max[0]) };
+        weather();
+      }).catch(function () {});
   }
 
   /* 카테고리·주제 */
