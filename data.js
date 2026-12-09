@@ -1180,6 +1180,11 @@ window.BRIEF_DATA = {
    "id": "채용/이직",
    "name": "채용·이직",
    "color": "#0F7B6C"
+  },
+  {
+   "id": "Trend",
+   "name": "Trend",
+   "color": "#5B6270"
   }
  ]
 };
