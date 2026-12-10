@@ -109,7 +109,7 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
 </head>
 <body>
 <header><div class="wrap top">
-<h1>KMBA PEOPLE <span>HR Issue Brief</span><span class="badge">관리자</span><span class="badge" style="background:#EEF0F3;color:#5B6270">v1210c</span></h1>
+<h1>KMBA PEOPLE <span>HR Issue Brief</span><span class="badge">관리자</span><span class="badge" style="background:#EEF0F3;color:#5B6270">v1210d</span></h1>
 <div class="top-links"><span class="conn off" id="connBadge">자동 반영 꺼짐</span><a href="./" target="_blank" rel="noopener">사이트 보기 ↗</a></div>
 </div></header>
 <div class="wrap">
@@ -150,7 +150,7 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
 <div id="newsTrend"></div>
 <div id="newsCmp"></div>
 <div id="newsList"></div>
-<div class="row" id="newsFoot" hidden><b id="newsSel">0건 선택</b><button class="btn primary" type="button" id="newsUse">선택한 기사로 1단계 채우기 →</button><button class="btn" type="button" id="newsMore">더 보기</button><span class="nmeta">점수 = 주제 일치 + HR 관련성 + 지난 기사와 비슷한 정도 + 자주 고른 매체 + 검색어 겹침</span></div>
+<div class="row" id="newsFoot" hidden><b id="newsSel">0건 선택</b><button class="btn primary" type="button" id="newsUse">선택한 기사로 1단계 채우기 →</button><button class="btn" type="button" id="newsMore">더 보기</button><button class="btn ghost" type="button" id="newsDump">결과 파일로 받기</button><span class="nmeta">점수 = 주제 일치 + HR 관련성 + 지난 기사와 비슷한 정도 + 자주 고른 매체 + 검색어 겹침</span></div>
 <div id="newsMsg"></div>
 </section>
 
@@ -217,7 +217,7 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
 </section>
 </div>
 
-<script src="brief-core.js?v=1210c"></script>
+<script src="brief-core.js?v=1210d"></script>
 <script src="data.js"></script>
 <script>
 (function () {
@@ -683,6 +683,14 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
   });
   $('newsList').addEventListener('change', function (e) { var i = e.target.getAttribute('data-nsel'); if (i == null) return; NC.sel[i] = e.target.checked; renderNews(); });
   $('newsMore').onclick = function () { NC.show += 15; renderNews(); };
+  /* 점수 다듬기용: 가져온 후보와 실제로 올린 기사를 파일로 저장 (Claude에 첨부하면 분석 가능) */
+  $('newsDump').onclick = function () {
+    var d = $('newsDate').value, p = newsProf();
+    var out = { date: d, queries: p.queries, topics: p.topics.slice(0, 15), picks: postedOn(d).map(function (i) { return { title: i.title, src: i.src, cat: i.cat, topics: i.topics }; }),
+      candidates: NC.groups.map(function (g, i) { return { rank: i + 1, score: g[0].score, title: g[0].title, src: g[0].src, pub: g[0].pub, q: g[0].q, topics: g[0].topics, hr: g[0].hr, why: g[0].why, more: g.slice(1).map(function (c) { return c.src + ' | ' + c.title; }) }; }) };
+    var a2 = document.createElement('a'); a2.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' }));
+    a2.download = 'news-candidates-' + d + '.json'; document.body.appendChild(a2); a2.click(); a2.remove();
+  };
   $('newsBtn').onclick = function () {
     if (!ghOn()) { msg('newsMsg', '0단계 자동 반영 설정(GitHub 토큰)이 먼저 필요해요.', 'warn'); return; }
     var date = $('newsDate').value, p = newsProf();

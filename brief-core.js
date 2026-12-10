@@ -439,8 +439,18 @@
       var rule = TOPIC_RULES.filter(function (r) { return r[0] === t[0]; })[0];
       (rule ? rule[1].filter(function (w) { return w.indexOf(' ') < 0; }).slice(0, 2) : [t[0]]).forEach(addQ);
     });
+    /* 제목에 자주 나온 단어도 검색어로 (예: AI, 직장인, 청년) */
+    var tw2 = {};
+    train.forEach(function (i) {
+      var r = Math.pow(0.9, (new Date(last) - new Date(i.date)) / 864e5), seen = {};
+      String(i.title).replace(/[\"“”‘’'…·,.\[\]()<>!?~%|:;]/g, ' ').split(/\s+/).forEach(function (w) {
+        w = w.replace(/(은|는|이|가|을|를|에|의|도|로|으로|과|와|에서|까지|부터|만|께)$/, '');
+        if (w.length < 2 || /^\d/.test(w) || TREND_STOP.indexOf(w) >= 0 || seen[w]) return; seen[w] = 1; tw2[w] = (tw2[w] || 0) + r;
+      });
+    });
+    Object.keys(tw2).filter(function (w) { return tw2[w] >= 1.5; }).sort(function (a, b) { return tw2[b] - tw2[a]; }).slice(0, 4).forEach(addQ);
     (custom.fixed || []).forEach(addQ); NEWS_BASE.forEach(addQ);
-    return { train: train, topics: topics, queries: queries.slice(0, 20), src: sw, fixed: (custom.fixed || []).concat(NEWS_BASE).filter(function (q) { return ex.indexOf(q) < 0; }) };
+    return { train: train, topics: topics, queries: queries.slice(0, 24), src: sw, fixed: (custom.fixed || []).concat(NEWS_BASE).filter(function (q) { return ex.indexOf(q) < 0; }) };
   }
   function scoreNews(cands, prof, posted) {
     var maxT = prof.topics.length ? prof.topics[0][1] : 1, tmap = {}, maxS = 1;
@@ -483,11 +493,11 @@
     return out;
   }
   /* 오늘의 트렌드: 후보 기사 제목에서 여러 매체가 함께 쓴 단어 */
-  var TREND_STOP = ['위해', '대한', '있는', '통해', '이번', '관련', '따라', '지난', '올해', '내년', '최근', '만에', '위한', '했다', '한다', '이상', '필요', '시대', '논란', '우려', '결국', '사실상', '본격', '추진', '도입', '발표', '공개', '전망', '가능', '정부', '기업', '회사', '사업', '제도', '시장', '국내', '한국', '대해', '결과', '기준', '마련', '단독', '종합', '속보', '오늘', '내일', '이유', '어떻게', '무슨', '우리', '모든', '이제', '다시', '역대', '최대', '최고', '첫'];
+  var TREND_STOP = ['위해', '대한', '있는', '통해', '이번', '관련', '따라', '지난', '올해', '내년', '최근', '만에', '위한', '했다', '한다', '이상', '필요', '시대', '논란', '우려', '결국', '사실상', '본격', '추진', '도입', '발표', '공개', '전망', '가능', '정부', '기업', '회사', '사업', '제도', '시장', '국내', '한국', '대해', '결과', '기준', '마련', '단독', '종합', '속보', '오늘', '내일', '이유', '어떻게', '무슨', '우리', '모든', '이제', '다시', '역대', '최대', '최고', '첫', '활동', '변수', '대응', '확산', '영향', '미미', '유지', '강조', '주장', '요구', '경고', '방안', '대책', '문제', '상황', '사람', '이유는', '나선다', '만든다', '새로운', '경쟁력', '이어', '사상'];
   function newsTrends(cands, skip) {
     skip = skip || []; var f = {};
     /* HR과 관련 있어 보이는 기사(HR 단어나 HR 주제가 있는 기사)만으로 계산 — 정치·증시 화제가 섞이지 않게 */
-    cands.filter(function (c) { return c.hr > 0 || (c.topics && c.topics.length); }).forEach(function (c) {
+    cands.filter(function (c) { return (c.hr >= 1 && c.topics && c.topics.length) || c.hr >= 2 || (c.score || 0) >= 45; }).forEach(function (c) {
       var seen = {};
       String(c.title).replace(/[\"“”‘’'…·,.\[\]()<>!?~%|:;]/g, ' ').split(/\s+/).forEach(function (w) {
         w = w.replace(/(은|는|이|가|을|를|에|의|도|로|으로|과|와|에서|까지|부터|만|께|이다|했다|한다)$/, '');
