@@ -417,9 +417,9 @@
   var GH = { KEY: GKEY, cfg: ghCfg, on: ghOn, api: ghApi, err: ghErr, fetchRemote: fetchRemote, publish: publish, updateOg: updateOg, byDate: byDate, parseDataJs: parseDataJs };
 
   /* ---------- 후보 기사 추천: 지금까지 고른 기사로 키워드를 배우고 점수 매기기 ---------- */
-  var NEWS_BASE = ['직장인', '채용', '면접', '노동', '임금', '인사'];
+  var NEWS_BASE = ['직장인', '채용', '면접', '노동', '임금', '인사제도'];
   /* HR 기사인지 가늠하는 단어 (제목에 들어 있으면 가산) */
-  var HR_WORDS = ['직장', '직원', '근로', '노동', '노조', '노사', '임금', '연봉', '성과급', '채용', '면접', '취업', '고용', '일자리', '퇴직', '정년', '인사', '근무', '출근', '퇴근', '휴가', '연차', '육아', '갑질', '괴롭힘', '상사', '공무원', '사원', '신입', '경력', '이직', '구직', 'HR', '인재', '조직', '리더', '평가', '보상', '복지', '노무', '산재', '해고', '징계', '주 4', '52시간', 'AI', 'MZ', 'Z세대'];
+  var HR_WORDS = ['직장', '직원', '근로', '노동', '노조', '노사', '임금', '연봉', '성과급', '채용', '면접', '취업', '고용', '일자리', '퇴직', '정년', '인사팀', '인사제도', '인사평가', '근무', '출근', '퇴근', '휴가', '연차', '육아', '갑질', '괴롭힘', '상사', '공무원', '사원', '신입', '경력', '이직', '구직', 'HR', '인재', '조직', '리더', '평가', '보상', '복지', '노무', '산재', '해고', '징계', '주 4', '52시간', 'MZ', 'Z세대', '파업', '임단협', '최저임금', '육아휴직', '재택'];
   function newsProfile(items, beforeDate, custom) {
     custom = custom || {};
     var ex = custom.excluded || [], train = items.filter(function (i) { return !beforeDate || i.date < beforeDate; });
@@ -453,7 +453,7 @@
       var ts = 0; c.topics.forEach(function (t) { ts += tmap[t] ? Math.max(0.35, tmap[t] / maxT) : 0.15; }); ts = Math.min(1, ts);
       var sim = 0, simTo = null; trainG.forEach(function (o) { var v = jac(g, o.g); if (v > sim) { sim = v; simTo = o.i; } });
       var ss = (prof.src[c.src] || 0) / maxS, qs = Math.min((c.q || []).length, 3) / 3;
-      var hr = 0; HR_WORDS.forEach(function (w) { if (c.title.indexOf(w) >= 0) hr++; }); hr = Math.min(hr, 2) / 2;
+      var hr = 0; HR_WORDS.forEach(function (w) { if (c.title.indexOf(w) >= 0) hr++; }); c.hr = hr; if (/AI|인공지능/.test(c.title)) hr++; hr = Math.min(hr, 2) / 2; /* AI는 점수엔 넣되 트렌드 판단(c.hr)에선 뺌 */
       c.score = Math.round(100 * (0.30 * ts + 0.30 * hr + 0.20 * Math.min(1, sim * 3.5) + 0.10 * ss + 0.10 * qs));
       c.cat = classify({ title: c.title, points: [] });
       var why = [];
@@ -486,7 +486,8 @@
   var TREND_STOP = ['위해', '대한', '있는', '통해', '이번', '관련', '따라', '지난', '올해', '내년', '최근', '만에', '위한', '했다', '한다', '이상', '필요', '시대', '논란', '우려', '결국', '사실상', '본격', '추진', '도입', '발표', '공개', '전망', '가능', '정부', '기업', '회사', '사업', '제도', '시장', '국내', '한국', '대해', '결과', '기준', '마련', '단독', '종합', '속보', '오늘', '내일', '이유', '어떻게', '무슨', '우리', '모든', '이제', '다시', '역대', '최대', '최고', '첫'];
   function newsTrends(cands, skip) {
     skip = skip || []; var f = {};
-    cands.forEach(function (c) {
+    /* HR과 관련 있어 보이는 기사(HR 단어나 HR 주제가 있는 기사)만으로 계산 — 정치·증시 화제가 섞이지 않게 */
+    cands.filter(function (c) { return c.hr > 0 || (c.topics && c.topics.length); }).forEach(function (c) {
       var seen = {};
       String(c.title).replace(/[\"“”‘’'…·,.\[\]()<>!?~%|:;]/g, ' ').split(/\s+/).forEach(function (w) {
         w = w.replace(/(은|는|이|가|을|를|에|의|도|로|으로|과|와|에서|까지|부터|만|께|이다|했다|한다)$/, '');
