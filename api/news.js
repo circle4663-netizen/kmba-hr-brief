@@ -91,7 +91,7 @@ export async function GET(request) {
   res.forEach((list, i) => list.forEach((it) => {
     const k = it.title.replace(/\s+/g, '') + '|' + it.src;
     if (!map.has(k)) map.set(k, Object.assign(it, { q: [] }));
-    map.get(k).q.push(qs[i]);
+    if (map.get(k).q.indexOf(qs[i]) < 0) map.get(k).q.push(qs[i]);
   }));
   return json({ date, queries: qs, total: res.reduce((a, l) => a + l.length, 0), items: [...map.values()] });
 }
