@@ -109,7 +109,7 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
 </head>
 <body>
 <header><div class="wrap top">
-<h1>KMBA PEOPLE <span>HR Issue Brief</span><span class="badge">관리자</span><span class="badge" style="background:#EEF0F3;color:#5B6270">v1210d</span></h1>
+<h1>KMBA PEOPLE <span>HR Issue Brief</span><span class="badge">관리자</span><span class="badge" style="background:#EEF0F3;color:#5B6270">v1210e</span></h1>
 <div class="top-links"><span class="conn off" id="connBadge">자동 반영 꺼짐</span><a href="./" target="_blank" rel="noopener">사이트 보기 ↗</a></div>
 </div></header>
 <div class="wrap">
@@ -150,7 +150,7 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
 <div id="newsTrend"></div>
 <div id="newsCmp"></div>
 <div id="newsList"></div>
-<div class="row" id="newsFoot" hidden><b id="newsSel">0건 선택</b><button class="btn primary" type="button" id="newsUse">선택한 기사로 1단계 채우기 →</button><button class="btn" type="button" id="newsMore">더 보기</button><button class="btn ghost" type="button" id="newsDump">결과 파일로 받기</button><span class="nmeta">점수 = 주제 일치 + HR 관련성 + 지난 기사와 비슷한 정도 + 자주 고른 매체 + 검색어 겹침</span></div>
+<div class="row" id="newsFoot" hidden><b id="newsSel">0건 선택</b><button class="btn" type="button" id="newsAll">보이는 기사 전체 선택</button><button class="btn" type="button" id="newsNone">전체 해제</button><button class="btn primary" type="button" id="newsUse">선택한 기사로 1단계 채우기 →</button><button class="btn" type="button" id="newsMore">더 보기</button><button class="btn ghost" type="button" id="newsDump">결과 파일로 받기</button><span class="nmeta">점수 = 주제 일치 + HR 관련성 + 지난 기사와 비슷한 정도 + 자주 고른 매체 + 검색어 겹침</span></div>
 <div id="newsMsg"></div>
 </section>
 
@@ -217,7 +217,7 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
 </section>
 </div>
 
-<script src="brief-core.js?v=1210d"></script>
+<script src="brief-core.js?v=1210e"></script>
 <script src="data.js"></script>
 <script>
 (function () {
@@ -630,21 +630,23 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
   function njac(a, b) { var ka = Object.keys(a), n = 0; ka.forEach(function (k) { if (b[k]) n++; }); return ka.length ? n / (ka.length + Object.keys(b).length - n) : 0; }
   function renderNews() {
     var CL = B.cats(work), date = $('newsDate').value, picks = postedOn(date), gs = NC.groups;
-    var hitOf = function (c) { var g = ngr(c.title); return picks.filter(function (p) { return njac(g, ngr(p.title)) >= 0.3; })[0]; };
+    var same = function (t1, t2) { return njac(ngr(t1), ngr(t2)) >= 0.3 || B.ovl(t1, t2) >= 0.4; };
+    var hitOf = function (c) { return picks.filter(function (p) { return same(c.title, p.title); })[0]; };
     if (picks.length && NC.loaded) {
       var found = [], top10 = 0;
       picks.forEach(function (p) {
         var pg = ngr(p.title), rank = -1;
-        gs.some(function (g, i) { if (g.some(function (c) { return njac(ngr(c.title), pg) >= 0.3; })) { rank = i; return true; } return false; });
+        gs.some(function (g, i) { if (g.some(function (c) { return same(c.title, p.title); })) { rank = i; return true; } return false; });
         found.push([p, rank]); if (rank >= 0 && rank < 10) top10++;
       });
       var inPool = found.filter(function (f) { return f[1] >= 0; }).length;
       $('newsCmp').innerHTML = '<div class="ncmp"><b>비교 · 이날 실제로 올린 ' + picks.length + '건</b> 중 후보에 <b>' + inPool + '건</b>, 추천 상위 10개 안에 <b>' + top10 + '건</b>이 들어왔어요.<ul>' +
         found.map(function (f) { return '<li>' + (f[1] >= 0 ? '✅ ' + (f[1] + 1) + '위' : '❌ 못 찾음') + ' — ' + esc(f[0].title) + '</li>'; }).join('') + '</ul></div>';
     } else $('newsCmp').innerHTML = '';
-    $('newsTrend').innerHTML = NC.trends.length ? '<div class="ntr"><div class="nkw-t">오늘의 트렌드 <span>여러 매체가 함께 쓴 단어 · 누르면 그 기사만 보기</span></div><div class="chips">' +
-      NC.trends.map(function (t) { return '<button type="button" class="chip' + (NC.trend === t[0] ? ' on' : '') + '" data-ntr="' + esc(t[0]) + '">' + esc(t[0]) + ' <i>' + t[1] + '곳</i></button>'; }).join('') + '</div></div>' : '';
+    $('newsTrend').innerHTML = NC.trends.length ? '<div class="ntr"><div class="nkw-t">오늘의 트렌드 <span>HR 기사 여러 이슈에 공통으로 나온 단어 · 누르면 그 기사만 보기</span></div><div class="chips">' +
+      NC.trends.map(function (t) { return '<button type="button" class="chip' + (NC.trend === t[0] ? ' on' : '') + '" data-ntr="' + esc(t[0]) + '">' + esc(t[0]) + ' <i>' + t[1] + '개 이슈</i></button>'; }).join('') + '</div></div>' : '';
     var vis = []; gs.forEach(function (g, gi) { if (!NC.trend || g.some(function (c) { return c.title.indexOf(NC.trend) >= 0; })) vis.push([g, gi]); });
+    NC.visible = vis.slice(0, NC.show).map(function (v) { return v[1]; });
     $('newsList').innerHTML = vis.slice(0, NC.show).map(function (v) {
       var g = v[0], gi = v[1], c = g[0], ct = B.catOf(CL, c.cat), on = !!NC.sel[gi], hit = picks.length ? hitOf(c) : null, bd = NC.body[gi];
       return '<label class="nrow' + (on ? ' on' : '') + (c.done ? ' done' : '') + '"><input type="checkbox" data-nsel="' + gi + '"' + (on ? ' checked' : '') + '><span class="nsc">' + c.score + '<small>점</small></span><span class="nbd">' +
@@ -657,7 +659,7 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
         '</span></label>';
     }).join('') || (NC.loaded ? '<p class="nmeta">찾은 기사가 없어요. 키워드를 바꿔 보세요.</p>' : '');
     $('newsFoot').hidden = !gs.length; $('newsMore').hidden = vis.length <= NC.show;
-    var n = Object.keys(NC.sel).filter(function (k) { return NC.sel[k]; }).length; $('newsSel').textContent = n + '건 선택'; $('newsUse').disabled = !n;
+    var n = Object.keys(NC.sel).filter(function (k) { return NC.sel[k]; }).length; $('newsSel').textContent = n + '건 선택'; $('newsUse').disabled = !n; $('newsNone').disabled = !n;
   }
   $('newsDate').value = kstToday();
   $('newsDate').addEventListener('change', function () { renderNewsKw(); NC.groups = []; NC.loaded = false; NC.sel = {}; $('newsMeta').textContent = ''; renderNews(); });
@@ -683,6 +685,8 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
   });
   $('newsList').addEventListener('change', function (e) { var i = e.target.getAttribute('data-nsel'); if (i == null) return; NC.sel[i] = e.target.checked; renderNews(); });
   $('newsMore').onclick = function () { NC.show += 15; renderNews(); };
+  $('newsAll').onclick = function () { (NC.visible || []).forEach(function (gi) { NC.sel[gi] = true; }); renderNews(); };
+  $('newsNone').onclick = function () { NC.sel = {}; renderNews(); };
   /* 점수 다듬기용: 가져온 후보와 실제로 올린 기사를 파일로 저장 (Claude에 첨부하면 분석 가능) */
   $('newsDump').onclick = function () {
     var d = $('newsDate').value, p = newsProf();
@@ -700,7 +704,7 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
       .then(function (r) { if (r.status === 401) throw new Error('auth'); if (!r.ok) throw new Error('http'); return r.json(); })
       .then(function (j) {
         NC.groups = B.scoreNews(j.items || [], p, nearBefore(date)); NC.show = 15; NC.sel = {}; NC.loaded = true; NC.body = {}; NC.trend = null;
-        NC.trends = B.newsTrends(j.items || [], p.queries);
+        NC.trends = B.newsTrends(NC.groups, p.queries);
         $('newsMeta').textContent = '검색어 ' + j.queries.length + '개 · 기사 ' + j.total + '건 확인 → 후보 ' + (j.items || []).length + '건 · 이슈 ' + NC.groups.length + '개';
         msg('newsMsg', ''); renderNews();
       })

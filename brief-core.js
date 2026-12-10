@@ -417,9 +417,19 @@
   var GH = { KEY: GKEY, cfg: ghCfg, on: ghOn, api: ghApi, err: ghErr, fetchRemote: fetchRemote, publish: publish, updateOg: updateOg, byDate: byDate, parseDataJs: parseDataJs };
 
   /* ---------- 후보 기사 추천: 지금까지 고른 기사로 키워드를 배우고 점수 매기기 ---------- */
-  var NEWS_BASE = ['직장인', '채용', '면접', '노동', '임금', '인사제도'];
+  /* 주제별 검색어 — 한 단어(보상·평가·청년·보안 등)는 엉뚱한 기사를 너무 많이 끌어와서 HR 맥락이 붙은 말로 찾음 */
+  var NEWS_Q = {
+    '평가·보상': ['성과급', '인사평가', '연봉 인상'], '근로감독': ['근로감독', '노동부 감독'], '노사관계': ['노조', '임단협'],
+    '청년 고용': ['청년 고용', '청년 채용'], '직장 내 괴롭힘': ['직장 내 괴롭힘', '직장 갑질'], '정년연장': ['정년연장', '65세 정년'],
+    '장시간 노동': ['장시간 노동', '주 52시간'], '계속고용': ['계속고용', '퇴직 후 재고용'], 'AX 전략': ['AI 일자리', 'AI 직장인'],
+    '인재상': ['인재상', '신입 채용'], '육아·돌봄': ['육아휴직'], '주 4.5일제': ['4.5일제'], '평가 방식': ['채용 면접'], '반도체': [],
+    '복리후생': ['사내 복지'], '최저임금': ['최저임금'], '원하청': ['원청 교섭'], '조직개편': ['조직개편 인사'], '임원인사': ['임원인사']
+  };
+  var NEWS_BASE = ['직장인', '채용', '노동', '임금 체불', '근무시간'];
   /* HR 기사인지 가늠하는 단어 (제목에 들어 있으면 가산) */
-  var HR_WORDS = ['직장', '직원', '근로', '노동', '노조', '노사', '임금', '연봉', '성과급', '채용', '면접', '취업', '고용', '일자리', '퇴직', '정년', '인사팀', '인사제도', '인사평가', '근무', '출근', '퇴근', '휴가', '연차', '육아', '갑질', '괴롭힘', '상사', '공무원', '사원', '신입', '경력', '이직', '구직', 'HR', '인재', '조직', '리더', '평가', '보상', '복지', '노무', '산재', '해고', '징계', '주 4', '52시간', 'MZ', 'Z세대', '파업', '임단협', '최저임금', '육아휴직', '재택'];
+  var HR_WORDS = ['직장', '직원', '근로', '노동', '노조', '노사', '임금', '연봉', '성과급', '채용', '면접', '취업', '고용', '일자리', '퇴직', '정년', '인사팀', '인사제도', '인사평가', '근무', '출근', '퇴근', '휴가', '연차', '반차', '육아', '갑질', '괴롭힘', '상사', '공무원', '신입', '이직', '구직', 'HR', '인재', '노무', '산재', '해고', '징계', '52시간', 'MZ', 'Z세대', '파업', '임단협', '최저임금', '육아휴직', '재택', '처우', '승진', '근로감독', '구조조정', '희망퇴직']
+  /* 겹침 비율: 짧은 쪽 제목 글자쌍 중 몇 %가 겹치나 — 같은 사건을 다르게 쓴 제목 묶기용 */
+  function ovl(a, b) { var ka = Object.keys(a), kb = Object.keys(b), n = 0; if (!ka.length || !kb.length) return 0; ka.forEach(function (k) { if (b[k]) n++; }); return n / Math.min(ka.length, kb.length); }
   function newsProfile(items, beforeDate, custom) {
     custom = custom || {};
     var ex = custom.excluded || [], train = items.filter(function (i) { return !beforeDate || i.date < beforeDate; });
@@ -435,20 +445,7 @@
     var topics = Object.keys(tw).filter(function (t) { return ex.indexOf(t) < 0; }).sort(function (a, b) { return tw[b] - tw[a]; }).map(function (t) { return [t, tw[t]]; });
     var queries = [];
     function addQ(q) { if (q && queries.indexOf(q) < 0 && ex.indexOf(q) < 0) queries.push(q); }
-    topics.slice(0, 8).forEach(function (t) {
-      var rule = TOPIC_RULES.filter(function (r) { return r[0] === t[0]; })[0];
-      (rule ? rule[1].filter(function (w) { return w.indexOf(' ') < 0; }).slice(0, 2) : [t[0]]).forEach(addQ);
-    });
-    /* 제목에 자주 나온 단어도 검색어로 (예: AI, 직장인, 청년) */
-    var tw2 = {};
-    train.forEach(function (i) {
-      var r = Math.pow(0.9, (new Date(last) - new Date(i.date)) / 864e5), seen = {};
-      String(i.title).replace(/[\"“”‘’'…·,.\[\]()<>!?~%|:;]/g, ' ').split(/\s+/).forEach(function (w) {
-        w = w.replace(/(은|는|이|가|을|를|에|의|도|로|으로|과|와|에서|까지|부터|만|께)$/, '');
-        if (w.length < 2 || /^\d/.test(w) || TREND_STOP.indexOf(w) >= 0 || seen[w]) return; seen[w] = 1; tw2[w] = (tw2[w] || 0) + r;
-      });
-    });
-    Object.keys(tw2).filter(function (w) { return tw2[w] >= 1.5; }).sort(function (a, b) { return tw2[b] - tw2[a]; }).slice(0, 4).forEach(addQ);
+    topics.slice(0, 10).forEach(function (t) { (NEWS_Q.hasOwnProperty(t[0]) ? NEWS_Q[t[0]] : [t[0]]).forEach(addQ); });
     (custom.fixed || []).forEach(addQ); NEWS_BASE.forEach(addQ);
     return { train: train, topics: topics, queries: queries.slice(0, 24), src: sw, fixed: (custom.fixed || []).concat(NEWS_BASE).filter(function (q) { return ex.indexOf(q) < 0; }) };
   }
@@ -464,6 +461,7 @@
       var sim = 0, simTo = null; trainG.forEach(function (o) { var v = jac(g, o.g); if (v > sim) { sim = v; simTo = o.i; } });
       var ss = (prof.src[c.src] || 0) / maxS, qs = Math.min((c.q || []).length, 3) / 3;
       var hr = 0; HR_WORDS.forEach(function (w) { if (c.title.indexOf(w) >= 0) hr++; }); c.hr = hr; if (/AI|인공지능/.test(c.title)) hr++; hr = Math.min(hr, 2) / 2; /* AI는 점수엔 넣되 트렌드 판단(c.hr)에선 뺌 */
+      if (!c.hr) ts *= 0.25; /* '보상'·'청년'처럼 HR 아닌 기사에도 걸리는 주제어만 있으면 크게 깎음 */
       c.score = Math.round(100 * (0.30 * ts + 0.30 * hr + 0.20 * Math.min(1, sim * 3.5) + 0.10 * ss + 0.10 * qs));
       c.cat = classify({ title: c.title, points: [] });
       var why = [];
@@ -479,37 +477,41 @@
     var groups = [];
     cands.forEach(function (c) {
       var g = grams(c.title), host = null;
-      groups.some(function (gr) { if (jac(g, gr.g) >= 0.3) { host = gr; return true; } return false; });
+      groups.some(function (gr) { if (jac(g, gr.g) >= 0.3 || ovl(g, gr.g) >= 0.42) { host = gr; return true; } return false; });
       if (host) host.items.push(c); else groups.push({ g: g, items: [c] });
     });
     /* 여러 매체가 다룬 이슈는 오늘의 화제 → 가산점 */
     var out = groups.map(function (gr) {
       var srcs = {}; gr.items.forEach(function (c) { srcs[c.src] = 1; });
       var n = Object.keys(srcs).length, lead = gr.items[0];
-      if (n >= 2) { lead.score = Math.min(100, lead.score + Math.min(15, (n - 1) * 4)); lead.why.push(n + '개 매체 보도'); }
+      if (n >= 2 && lead.hr) { lead.score = Math.min(100, lead.score + Math.min(15, (n - 1) * 4)); lead.why.push(n + '개 매체 보도'); }
       return gr.items;
     });
     out.sort(function (a, b) { return b[0].score - a[0].score; });
     return out;
   }
   /* 오늘의 트렌드: 후보 기사 제목에서 여러 매체가 함께 쓴 단어 */
-  var TREND_STOP = ['위해', '대한', '있는', '통해', '이번', '관련', '따라', '지난', '올해', '내년', '최근', '만에', '위한', '했다', '한다', '이상', '필요', '시대', '논란', '우려', '결국', '사실상', '본격', '추진', '도입', '발표', '공개', '전망', '가능', '정부', '기업', '회사', '사업', '제도', '시장', '국내', '한국', '대해', '결과', '기준', '마련', '단독', '종합', '속보', '오늘', '내일', '이유', '어떻게', '무슨', '우리', '모든', '이제', '다시', '역대', '최대', '최고', '첫', '활동', '변수', '대응', '확산', '영향', '미미', '유지', '강조', '주장', '요구', '경고', '방안', '대책', '문제', '상황', '사람', '이유는', '나선다', '만든다', '새로운', '경쟁력', '이어', '사상'];
-  function newsTrends(cands, skip) {
+  var TREND_STOP = ['위해', '대한', '있는', '통해', '이번', '관련', '따라', '지난', '올해', '내년', '최근', '만에', '위한', '했다', '한다', '이상', '필요', '시대', '논란', '우려', '결국', '사실상', '본격', '추진', '도입', '발표', '공개', '전망', '가능', '정부', '기업', '회사', '사업', '제도', '시장', '국내', '한국', '대해', '결과', '기준', '마련', '단독', '종합', '속보', '오늘', '내일', '이유', '어떻게', '무슨', '우리', '모든', '이제', '다시', '역대', '최대', '최고', '첫', '강화', '개최', '추진', '선정', '수상', '활동', '변수', '대응', '확산', '영향', '미미', '유지', '강조', '주장', '요구', '경고', '방안', '대책', '문제', '상황', '사람', '이유는', '나선다', '만든다', '새로운', '경쟁력', '이어', '사상'];
+  function newsTrends(groups, skip) {
+    /* 여러 '이슈'에 공통으로 나온 단어 = 오늘의 흐름. 한 사건을 수십 매체가 쓴 것(예: 한 인물 기사)은 1로 셈 */
     skip = skip || []; var f = {};
-    /* HR과 관련 있어 보이는 기사(HR 단어나 HR 주제가 있는 기사)만으로 계산 — 정치·증시 화제가 섞이지 않게 */
-    cands.filter(function (c) { return (c.hr >= 1 && c.topics && c.topics.length) || c.hr >= 2 || (c.score || 0) >= 45; }).forEach(function (c) {
+    groups.forEach(function (g) {
+      var hrItems = g.filter(function (c) { return c.hr >= 1; }); if (!hrItems.length) return;
       var seen = {};
-      String(c.title).replace(/[\"“”‘’'…·,.\[\]()<>!?~%|:;]/g, ' ').split(/\s+/).forEach(function (w) {
-        w = w.replace(/(은|는|이|가|을|를|에|의|도|로|으로|과|와|에서|까지|부터|만|께|이다|했다|한다)$/, '');
-        if (w.length < 2 || /^\d/.test(w) || TREND_STOP.indexOf(w) >= 0 || seen[w]) return; seen[w] = 1;
-        (f[w] = f[w] || {})[c.src] = 1;
+      hrItems.forEach(function (c) {
+        String(c.title).replace(/[\"“”‘’'…·,.\[\]()<>!?~%|:;]/g, ' ').split(/\s+/).forEach(function (w) {
+          w = w.replace(/(은|는|이|가|을|를|에|의|도|로|으로|과|와|에서|까지|부터|만|께|이다|했다|한다)$/, '');
+          if (w.length < 2 || /^\d/.test(w) || TREND_STOP.indexOf(w) >= 0 || seen[w]) return; seen[w] = 1;
+          f[w] = (f[w] || 0) + 1;
+        });
       });
     });
-    return Object.keys(f).map(function (w) { return [w, Object.keys(f[w]).length]; })
+    return Object.keys(f).map(function (w) { return [w, f[w]]; })
       .filter(function (x) { return x[1] >= 2 && skip.indexOf(x[0]) < 0; })
       .sort(function (a, b) { return b[1] - a[1]; }).slice(0, 10);
   }
 
-  root.Brief = { newsTrends: newsTrends, newsProfile: newsProfile, scoreNews: scoreNews, dayVer: function (items) { var hv = 0, sig = items.map(function (i) { return (i.short || '') + '|' + i.title + '|' + i.cat; }).join('#') + '|og2'; for (var k = 0; k < sig.length; k++) hv = ((hv << 5) - hv + sig.charCodeAt(k)) | 0; return (hv >>> 0).toString(36); }, shortLen: shortLen, CATS: CATS, buildPrompt: buildPrompt, relPrompt: relPrompt, drawCard: drawCard, cats: cats, catOf: catOf, soft: soft, GH: GH, COLORS: COLORS, parse: parse, classify: classify, topicsOf: topicsOf, makeId: makeId,
+
+  root.Brief = { ovl: function (a, b) { return ovl(grams(a), grams(b)); }, newsTrends: newsTrends, newsProfile: newsProfile, scoreNews: scoreNews, dayVer: function (items) { var hv = 0, sig = items.map(function (i) { return (i.short || '') + '|' + i.title + '|' + i.cat; }).join('#') + '|og2'; for (var k = 0; k < sig.length; k++) hv = ((hv << 5) - hv + sig.charCodeAt(k)) | 0; return (hv >>> 0).toString(36); }, shortLen: shortLen, CATS: CATS, buildPrompt: buildPrompt, relPrompt: relPrompt, drawCard: drawCard, cats: cats, catOf: catOf, soft: soft, GH: GH, COLORS: COLORS, parse: parse, classify: classify, topicsOf: topicsOf, makeId: makeId,
     dinfo: dinfo, stripIssue: stripIssue, groupItems: groupItems, similarity: similarity, findSimilar: findSimilar, addRelated: addRelated, DOW: DOW, nice: nice, esc: esc, cleanUrl: cleanUrl };
 })(typeof window !== 'undefined' ? window : globalThis);
