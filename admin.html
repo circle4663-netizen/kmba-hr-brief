@@ -191,7 +191,8 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
 <section>
 <h2><span class="n">4</span>올라간 기사 관리</h2>
 <div class="stats" id="stats"></div>
-<div class="row" id="shareRow"><label class="field" style="flex:1 1 320px">카톡 공유용 주소 (최신 브리프 미리보기가 떠요)<input type="text" id="shareUrl" readonly></label><button class="btn primary" type="button" id="copyShare" style="align-self:flex-end">주소 복사</button></div>
+<div class="row" id="shareRow"><label class="field" style="flex:1 1 320px">카톡 공유용 주소 (최신 브리프 미리보기가 떠요)<input type="text" id="shareUrl" readonly></label><button class="btn primary" type="button" id="copyShare" style="align-self:flex-end">주소 복사</button><button class="btn" type="button" id="newShare" style="align-self:flex-end" title="카톡이 예전 미리보기를 보여 줄 때 눌러요">↻ 새 주소</button></div>
+<div id="shareMsg"></div>
 <div id="workMsg"></div>
 <div class="row">
 <label class="field" style="flex:0 1 240px">날짜<select id="fDate"></select></label>
@@ -474,7 +475,7 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
     var dates = work.items.map(function (i) { return i.date; }).filter(function (d, i, a) { return a.indexOf(d) === i; }).sort().reverse();
     $('stats').innerHTML = '<div class="stat">전체 기사<b>' + work.items.length + '건</b></div><div class="stat">브리프 날짜<b>' + dates.length + '일</b></div>' +
       '<div class="stat">최근 날짜<b>' + (dates[0] ? B.dinfo(dates[0]).long : '-') + '</b></div><div class="stat">마지막 업데이트<b>' + esc(work.updated || '-') + '</b></div>';
-    if (dates[0]) $('shareUrl').value = location.origin + '/v2?d=' + dates[0].slice(5).replace('-', '') + '&v=' + B.dayVer(work.items.filter(function (i) { return i.date === dates[0]; })); /* 내용이 바뀌면 주소가 바뀌어 카톡이 새로 읽음 */
+    if (dates[0]) { shareBase = location.origin + '/v2?d=' + dates[0].slice(5).replace('-', '') + '&v=' + B.dayVer(work.items.filter(function (i) { return i.date === dates[0]; })); setShare(); }
     var cur = $('fDate').value;
     $('fDate').innerHTML = '<option value="">전체</option>' + dates.map(function (d) { return '<option value="' + d + '">' + B.dinfo(d).long + '</option>'; }).join('');
     if (dates.indexOf(cur) >= 0) $('fDate').value = cur;
@@ -487,9 +488,31 @@ ol.guide{margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#3A3F48
         '<td><button class="del" type="button" data-del="' + it.id + '">삭제</button></td></tr>';
     }).join('');
   }
+  /* 공유 주소 끝에 매번 다른 값(r)을 붙임 → 새로고침하거나 '새 주소'를 누를 때마다 주소가 바뀌어 카톡이 미리보기를 새로 읽음 */
+  var shareBase = '';
+  function setShare() { if (shareBase) $('shareUrl').value = shareBase + '&r=' + Date.now().toString(36).slice(-5); }
   var edits = {}; /* id → {cat, topics} : 최신본 위에 다시 적용 */
   $('fDate').onchange = renderWork;
+  /* 사이트에 아직 그날 브리프가 반영되기 전에 카톡에 보내면, 카톡이 전날 미리보기를 기억해 버림 → 반영됐는지 먼저 확인 */
+  $('newShare').onclick = function () { setShare(); msg('shareMsg', '새 주소를 만들었어요. 이 주소로 보내면 카톡이 미리보기를 새로 읽어요.', 'ok'); };
   $('copyShare').onclick = function () {
+    var el = $('shareUrl'), m = el.value.match(/[?&]d=(\d{4})/), btn = $('copyShare');
+    if (!m) return doCopy();
+    btn.disabled = true; btn.textContent = '사이트 반영 확인 중…';
+    var key = (work.items.filter(function (i) { return i.date.slice(5).replace('-', '') === m[1]; })[0] || {}).date || '';
+    Promise.all([
+      fetch('/data.js?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { return t.indexOf('"date": "' + key + '"') >= 0 || t.indexOf('"date":"' + key + '"') >= 0; }).catch(function () { return false; }),
+      fetch('/og/' + key.replace(/-/g, '') + '.png?t=' + Date.now(), { method: 'HEAD', cache: 'no-store' }).then(function (r) { return r.ok; }).catch(function () { return false; }),
+      /* 사이트 배포 전이어도 저장소에 올라가 있으면 미리보기는 바로 만들어짐 */
+      ghOn() ? B.GH.api('/contents/og/' + key.replace(/-/g, '') + '.png?ref=' + encodeURIComponent(gh.branch || 'main')).then(function () { return true; }).catch(function () { return false; }) : Promise.resolve(false),
+      ghOn() ? B.GH.api('/contents/data.js?ref=' + encodeURIComponent(gh.branch || 'main')).then(function (j) { return decodeURIComponent(escape(atob(String(j.content || '').replace(/\n/g, '')))).indexOf('"date": "' + key + '"') >= 0; }).catch(function () { return false; }) : Promise.resolve(false)
+    ]).then(function (ok) {
+      btn.disabled = false; btn.textContent = '주소 복사';
+      if ((ok[0] && ok[1]) || (ok[2] && ok[3])) { msg('shareMsg', ok[0] && ok[1] ? '' : '사이트 반영 전이지만 저장소엔 올라가 있어서 미리보기는 바로 떠요. 링크를 열면 1~2분 동안은 전날 화면이 보일 수 있어요.', 'ok'); setShare(); doCopy(); }
+      else msg('shareMsg', key.slice(5).replace('-', '/') + ' 브리프가 아직 저장소에 없어요. 3단계에서 사이트에 추가했는지 확인하고, 추가했다면 ↻ 새 주소를 누른 뒤 다시 주소 복사를 눌러 주세요.', 'warn');
+    });
+  };
+  function doCopy() {
     var el = $('shareUrl'); el.select();
     (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.reject()).catch(function () { document.execCommand('copy'); })
       .then(function () { $('copyShare').textContent = '복사했어요'; setTimeout(function () { $('copyShare').textContent = '주소 복사'; }, 1500); });
